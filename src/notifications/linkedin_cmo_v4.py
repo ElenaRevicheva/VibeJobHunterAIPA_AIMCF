@@ -388,7 +388,7 @@ I had to rebuild my entire life from scratch.
 
 So I started building AI products—not to scam anyone, not to fake skills, but to SURVIVE and TRANSFORM:
 
-🇪🇸 EspaLuz — Because I needed to learn Spanish to integrate into my new country
+🇪🇸 EspaLuz — Because my family had to adapt to a new country and a new language, not just learn words
 🔍 VibeJobHunter — Because I needed a serious role, not 100 copy-paste applications
 🤖 CTO AIPA — Because I had no technical co-founder to review my code
 📣 CMO AIPA — Because I had no marketing team but needed to build in public
@@ -509,14 +509,14 @@ Lo que he demostrado:
 • Full-stack sola: Python, TypeScript, React, Claude, GPT-4
 
 🤖 AIPAs - Prueba 100% GRATIS:
-• wa.me/50766623757 - EspaLuz WhatsApp: AIPA bilingüe para expatriados en 19 países hispanohablantes
-• t.me/EspaLuzFamily_bot - EspaLuz Telegram: AIPA para aprender español sobre la marcha
+• wa.me/50766623757?text=Hola%20EspaLuz%20(f20261121c0a0-li) - EspaLuz WhatsApp (@espaluz): asistente personal con IA para familias en 21 países hispanohablantes
+• t.me/EspaLuzFamily_bot?start=f20261121c0a0_li - EspaLuz Telegram: la misma asistente, con la memoria de tu familia
 • x.com/reviceva - ALGOM Alpha: Coach Cripto Post-Era de Estafas
 • t.me/Influencer_EspaLuz_bot - AIPA de SMM de EspaLuz
 • linkedin.com/in/elenarevicheva - ¡Co-Fundadora AI de Marketing publicando!
 
 🌐 Productos AI - Explora 100% GRATIS:
-• aideazz.xyz/espaluz?utm_source=linkedin - EspaLuz: vive tu nuevo país en español — confianza, pertenencia e independencia para familias internacionales en Latinoamérica
+• app.espaluz.lat/?utm_source=linkedin&utm_medium=cmo&utm_campaign=f20261121c0a0 - EspaLuz: los trámites pasan, la adaptación queda — asistente personal con IA para tu familia en Latinoamérica (14 días gratis)
 • aideazz.xyz/sop-ai-ops-es.html - AIdeazz AI Lab: operaciones y motor de marketing en vivo
 • aideazz.xyz/Elena_Revicheva_Professional_Outlook_2026_ES.pdf - Perspectiva profesional de Elena (PDF)
 • aideazz.xyz/card - Portfolio de la Fundadora
@@ -556,14 +556,14 @@ Lo que construí:
 Lo que lancé (9 productos de IA):
 
 🤖 5 AIPAs (Asistentes Personales de IA Autónomos):
-• EspaLuz WhatsApp - Tutor de IA 24/7 (Railway)
-• EspaLuz Telegram - Tutor de IA 24/7 (Railway)
-• EspaLuz Influencer - Automatización de contenido (Railway)
+• EspaLuz WhatsApp - Asistente familiar de IA 24/7 (Oracle Cloud)
+• EspaLuz Telegram - Asistente familiar de IA 24/7 (Oracle Cloud)
+• EspaLuz Influencer - Automatización de contenido (Oracle Cloud)
 • ALGOM Alpha - Agente de trading cripto (Railway, 180+ seguidores)
 • VibeJobHunter - Automatización de búsqueda de empleo (Railway)
 
 🚀 4 Otros Productos de IA:
-• EspaLuz Web SaaS - Plataforma de tutoría (Lovable.dev)
+• EspaLuz Web - app.espaluz.lat: la familia, el aula de los niños y Pro English (Lovable + Supabase)
 • ATUONA NFT Gallery - Poesía en Polygon (Fleek)
 • AIdeazz Website - Showcase del ecosistema (Fleek)
 • AIdeazz Docs - Documentación completa (GitHub)
@@ -603,7 +603,7 @@ Tuve que reconstruir mi vida entera desde cero.
 
 Así que empecé a construir productos de IA—no para estafar a nadie, no para fingir habilidades, sino para SOBREVIVIR y TRANSFORMARME:
 
-🇪🇸 EspaLuz — Porque necesitaba aprender español para integrarme en mi nuevo país
+🇪🇸 EspaLuz — Porque mi familia tenía que adaptarse a un nuevo país y a un nuevo idioma, no solo aprender palabras
 🔍 VibeJobHunter — Porque necesitaba un rol serio, no 100 aplicaciones de copiar y pegar
 🤖 CTO AIPA — Porque no tenía cofundador técnico para revisar mi código
 📣 CMO AIPA — Porque no tenía equipo de marketing pero necesitaba construir en público
@@ -771,8 +771,8 @@ Public roadmap URL (include once if natural): https://github.com/ElenaRevicheva/
             "technical_showcase": "Demonstrate PRODUCTION DISCIPLINE: multi-agent orchestration, webhooks→Oracle, multi-model routing (cost/criticality), eval harness (600+ automated checks, measured 28 Sep 2026), resilience patterns — not a buzzword soup. Honest stack: Python/TS, systemd/PM2 on Oracle, etc. Tie each claim to something shippable. No 'I am a principal architect' framing.",
             "transformation_story": "Two-phase TRUE story: executive layer (2011–2018) then rebuild into applied AI builder (~2025–present). Acknowledge 2018–2025 conventional-tech gap without apology theater. Panama context as geography, not melodrama. What the rebuild taught about leverage, shame vs rigor, and choosing channels that read the hybrid profile.",
             "seeking_funding": "Write as a **technical founder memo in public**: pre-seed range $100K–500K as structural fact only. Lead with operating + engineering credibility (board programs history + production AI systems, Oracle, evals, documented marketing engine). Frame capital as **selective partnership** on thesis fit—invite **diligence and sharp questions**, never pleading or FOMO. No sympathy hooks, no 'support my dream', no inflated metrics. Tone: calm, precise, professionally dignified.",
-            "vibe_coding_philosophy": "DEEPLY PERSONAL & PHILOSOPHICAL post about life transformation through vibe coding. Tell the REAL story: 2022 relocation to Panama with 0 Spanish, 0 team, 0 investments. Ex-CEO who never coded had to rebuild life from scratch. Each AIdeazz product solves a REAL problem in Elena's journey: EspaLuz (learning Spanish to integrate), VibeJobHunter (finding serious role, not spam), CTO/CMO AIPA (no team so built AI co-founders), ALGOM (teaching safe crypto after scam era), Atuona (poetry as therapy during transformation). This is SURVIVAL STRATEGY not shortcuts. Be radically transparent: AI sends applications but it's Elena's code, strategy, judgment, scoring algorithms, prompts. NOT here to scam with AI hallucinations or ship foolish products. Align 'what I want' with CAREER_FOCUS: right founder role / fractional / founding AI hire — not generic prestige titles.",
-            "filosofia_vibe_coding": "POST PROFUNDAMENTE PERSONAL Y FILOSÓFICO sobre transformación de vida a través de vibe coding. Contar la historia REAL: reubicación 2022 a Panamá con 0 español, 0 equipo, 0 inversiones. Ex-CEO que nunca programó tuvo que reconstruir vida desde cero. Cada producto de AIdeazz resuelve un problema REAL: EspaLuz (aprender español para integrarse), VibeJobHunter (encontrar rol serio, no spam), CTO/CMO AIPA (sin equipo, construyó co-fundadores IA), ALGOM (enseñar cripto seguro después de era de estafas), Atuona (poesía como terapia). Es ESTRATEGIA DE SUPERVIVENCIA no atajos. Ser radicalmente transparente: IA envía aplicaciones pero es código, estrategia, juicio, algoritmos de Elena. Alinear lo que busca con CAREER_FOCUS: fundadores, fractional, primer AI hire — no títulos 'Senior' genéricos.",
+            "vibe_coding_philosophy": "DEEPLY PERSONAL & PHILOSOPHICAL post about life transformation through vibe coding. Tell the REAL story: 2022 relocation to Panama with 0 Spanish, 0 team, 0 investments. Ex-CEO who never coded had to rebuild life from scratch. Each AIdeazz product solves a REAL problem in Elena's journey: EspaLuz (a family adapting to a new country), VibeJobHunter (finding serious role, not spam), CTO/CMO AIPA (no team so built AI co-founders), ALGOM (teaching safe crypto after scam era), Atuona (poetry as therapy during transformation). This is SURVIVAL STRATEGY not shortcuts. Be radically transparent: AI sends applications but it's Elena's code, strategy, judgment, scoring algorithms, prompts. NOT here to scam with AI hallucinations or ship foolish products. Align 'what I want' with CAREER_FOCUS: right founder role / fractional / founding AI hire — not generic prestige titles.",
+            "filosofia_vibe_coding": "POST PROFUNDAMENTE PERSONAL Y FILOSÓFICO sobre transformación de vida a través de vibe coding. Contar la historia REAL: reubicación 2022 a Panamá con 0 español, 0 equipo, 0 inversiones. Ex-CEO que nunca programó tuvo que reconstruir vida desde cero. Cada producto de AIdeazz resuelve un problema REAL: EspaLuz (una familia que se adapta a un nuevo país), VibeJobHunter (encontrar rol serio, no spam), CTO/CMO AIPA (sin equipo, construyó co-fundadores IA), ALGOM (enseñar cripto seguro después de era de estafas), Atuona (poesía como terapia). Es ESTRATEGIA DE SUPERVIVENCIA no atajos. Ser radicalmente transparente: IA envía aplicaciones pero es código, estrategia, juicio, algoritmos de Elena. Alinear lo que busca con CAREER_FOCUS: fundadores, fractional, primer AI hire — no títulos 'Senior' genéricos.",
             "marketing_engine_geo_seo": "Essay-level post: **GEO + SEO** as ethics of machine legibility and durable discovery—not growth hacks or 'guaranteed citations.' Ground every claim in MARKETING ENGINE facts above. Acknowledge reader fatigue from AI spam; show **emotional intelligence** (empathy, restraint, moral seriousness) while staying technically concrete (schema, crawl paths, sourcing, what still works if chat UIs change). Explicitly refuse snake-oil. Sound like a **marketing co-founder** explaining a thesis, not a template.",
             "marketing_engine_content_attribution": "Essay-level post: **content ops + attribution**—provenance, first-party evidence, measurement that answers 'what actually moved the conversation' vs vanity dashboards. Use engine facts; tie to production discipline (evals, logging, honest metrics). Emotional intelligence: respect the team's time and shame around 'marketing didn't work'—offer a rigorous, kind framing.",
             "marketing_engine_outreach_triage": "Essay-level post: **outbound + lead triage** as inbox economics and sales hygiene—qualify, summarize, route; protect good signal from noise (not spray-and-pray). Ground in engine facts (Oracle tables, volume limits, fallbacks). Emotional intelligence: seriousness about consent, boundaries, and operator dignity.",
@@ -806,12 +806,12 @@ REQUIREMENTS:
 - Mention building WITH AI (Cursor, Claude) only where it serves honesty about how the stack is built—not as substitute for judgment.
 - Use realistic portfolio numbers when cited (9 production systems / agents, bilingual EN/ES, early traction)—nothing you could not defend in diligence.
 - Product links only when substantive (not stuffing):
-  * wa.me/50766623757 - EspaLuz WhatsApp AIPA
-  * t.me/EspaLuzFamily_bot - EspaLuz Telegram AIPA
+  * wa.me/50766623757?text=Hola%20EspaLuz%20(f20261121c0a0-li) - EspaLuz WhatsApp (@espaluz)
+  * t.me/EspaLuzFamily_bot?start=f20261121c0a0_li - EspaLuz Telegram
   * x.com/reviceva - ALGOM Alpha
   * t.me/Influencer_EspaLuz_bot - EspaLuz SMM AIPA
   * linkedin.com/in/elenarevicheva
-  * aideazz.xyz/espaluz?utm_source=linkedin - EspaLuz: live your new country in Spanish — confidence, belonging and independence for international families in Latin America (never call it a language app or AI tutor) — the one EspaLuz link to use
+  * app.espaluz.lat/?utm_source=linkedin&utm_medium=cmo&utm_campaign=f20261121c0a0 - EspaLuz: your family's personal AI assistant in Latin America (21 Spanish-speaking countries; Spanish and English; 14 days free). Slogan: "Paperwork gets solved once. Adaptation is what lasts." Never call it a language app or AI tutor; never invent users, numbers or results — the one EspaLuz link to use
   * aideazz.xyz/sop-ai-ops.html - AIdeazz AI Lab, live operations + marketing engine (use this, NEVER the bare homepage aideazz.xyz)
   * aideazz.xyz/Elena_Revicheva_Professional_Outlook_2026.pdf - Elena's Professional Outlook (PDF) — for hiring, fractional and services posts
   * aideazz.xyz/card - Portfolio card
