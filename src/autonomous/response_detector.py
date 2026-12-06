@@ -70,6 +70,33 @@ _anthropic_skip_until = 0.0
 class _ClaudeSkipped(Exception):
     """Claude is in cooldown or not configured: go straight to the provider chain."""
 
+
+def _parse_classification(text: str) -> Optional[dict]:
+    """The model's classification JSON, whatever wrapper it came in; None when there is none.
+
+    6 Dec 2026: from 31 Oct every Claude answer here died in json.loads ("Expecting property name enclosed in double
+    quotes: line 1 column 2") — 344 times while the 18 Nov–3 Dec Max-plan credit was there, so Gemini sorted every email
+    and the paid Claude answers were thrown away. The old reader took the FIRST brace-pair it found ({[^{}]*}), so any
+    stray {…} before the real object broke it. Now: the whole text, then fenced, outermost and every flat {…} candidate,
+    with curly quotes straightened; the first one that is an object carrying "classification" wins.
+    """
+    if not text:
+        return None
+    t = text.strip().replace("“", '"').replace("”", '"')
+    fenced = re.sub(r"^```(?:json)?\s*|\s*```$", "", t, flags=re.IGNORECASE).strip()
+    cands = [t, fenced]
+    if "{" in t and "}" in t:
+        cands.append(t[t.find("{"): t.rfind("}") + 1])
+    cands += re.findall(r"\{[^{}]*\}", t, re.DOTALL)
+    for c in cands:
+        try:
+            obj = json.loads(c)
+        except (ValueError, TypeError):
+            continue
+        if isinstance(obj, dict) and "classification" in obj:
+            return obj
+    return None
+
 # ═══════════════════════════════════════════════════════════════════════════════
 # MAILBOXES — employers do not all write to the same inbox
 #
@@ -582,11 +609,12 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
             
             result_text = response.content[0].text
             
-            # Parse JSON from response
-            json_match = re.search(r'\{[^{}]*\}', result_text, re.DOTALL)
-            if json_match:
-                result = json.loads(json_match.group())
-                
+            result = _parse_classification(result_text)
+            if result is None:
+                # Say what came back (short, journal only) so a new answer shape is seen, not guessed.
+                logger.warning(f"⚠️ Claude answer had no readable classification JSON: {result_text[:120]!r}")
+            else:
+
                 classification = result.get("classification", "UNKNOWN").upper()
                 confidence = float(result.get("confidence", 0.5))
                 analysis = result.get("analysis", "")
@@ -610,7 +638,8 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
                 _anthropic_skip_until = _time.time() + _ANTHROPIC_COOLDOWN_S
                 logger.warning("⚠️ Anthropic has no credits — skipping Claude for 6h; the provider chain classifies meanwhile")
             else:
-                logger.warning(f"⚠️ Anthropic classify failed ({str(e)[:70]}); trying free Groq fallback")
+                sample = repr(locals().get("result_text", "")[:120])
+                logger.warning(f"⚠️ Anthropic classify failed ({str(e)[:70]}); answer {sample}; trying free Groq fallback")
 
         # FREE fallback: Groq (Llama 3.3 70B) before dumb keyword matching. Anthropic
         # credits can run dry; Groq has a working free tier. Keyword is the LAST resort.
@@ -642,10 +671,9 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
             if not text:
                 logger.warning("classification chain exhausted: " + "; ".join(errors)[:200])
                 return None
-            m = re.search(r'\{[^{}]*\}', text, re.DOTALL)
-            if not m:
+            result = _parse_classification(text)
+            if result is None:
                 return None
-            result = json.loads(m.group())
             type_map = {
                 "POSITIVE": ResponseType.POSITIVE, "REJECTION": ResponseType.REJECTION,
                 "QUESTION": ResponseType.QUESTION, "ACKNOWLEDGMENT": ResponseType.ACKNOWLEDGMENT,
