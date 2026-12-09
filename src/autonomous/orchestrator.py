@@ -1048,6 +1048,25 @@ class AutonomousOrchestrator:
                 except Exception as _me:
                     logger.warning(f"mail-failure alert not sent: {_me}")
 
+            # 9 Dec 2026 (Elena): data-buyer mail about AI products or her listing. Telegram only: never a HubSpot
+            # job deal, never the interview path. One alert per sender + subject (DataVendor writes to both inboxes).
+            from .response_detector import data_buyer_already_alerted
+            for lead in [r for r in responses if r.response_type == ResponseType.DATA_BUYER]:
+                if data_buyer_already_alerted(lead):
+                    save_response_to_db(lead)
+                    logger.info(f"   [data-buyer] already alerted (other inbox): {str(lead.subject)[:60]}")
+                    continue
+                if not save_response_to_db(lead):
+                    continue
+                if self.telegram:
+                    _lines = "\n".join("• " + _html_escape(x) for x in str(lead.body_preview or "").splitlines() if x.strip())
+                    await self._deliver_alert(
+                        "💰 <b>Data buyer: AI products</b>\n\n"
+                        f"<b>From:</b> {_html_escape(str(lead.company_name or lead.from_email or ''))}\n"
+                        f"<b>Subject:</b> {_html_escape(str(lead.subject or ''))}\n"
+                        f"<b>Why you see it:</b> {_html_escape(str(lead.ai_analysis or ''))}\n\n"
+                        f"{_lines}\n\nNothing was answered. You decide.")
+
             # Process hot leads (positive responses and questions)
             # 15 Oct 2026: an interview invite WITH a scheduling link was dropped here (0 interview_request rows
             # ever saved). Narrowed to a real booking link — the phrase-only upgrades were open calls and closed deals.

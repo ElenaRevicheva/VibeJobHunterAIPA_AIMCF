@@ -264,9 +264,76 @@ BLOCKED_SENDER_EXCEPTIONS = BLOCKED_SENDER_EXCEPTIONS + PERSON_MESSAGE_SENDERS
 # 2026-10-27 — every folder an employer's mail can land in. Gmail filed 8 LinkedIn person-messages and a micro1
 # recruiter mail in Spam in 14 days; the detector read INBOX only, so they were never judged.
 MAILBOX_FOLDERS = {
-    "zoho": ("INBOX", "Spam"),
+    # 2026-12-09 (Elena: "all folders are being read"): Zoho's own filters move mail into Notification and
+    # Newsletter, and the detector never opened them. A 30-day scan found 85 + 120 mails there, including
+    # Teamtailor and Ashby hiring-system mail and every DataVendor buyer roundup (the "AI product company"
+    # request came that way). Archive too. Gmail needs nothing more: INBOX holds every tab.
+    "zoho": ("INBOX", "Spam", "Notification", "Newsletter", "Archive"),
     "gmail": ("INBOX", "[Gmail]/Spam"),
 }
+
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# DATA BUYERS (9 Dec 2026, Elena)
+# Mail from data-buying platforms is a SELLING thread, not a job reply. The job classifier dropped every
+# DataVendor mail (0 log lines since 1 Dec), and an alert on all of it would flood her Telegram: most such
+# buyers want MANUALLY written code or enterprise records, which she does not sell (Fermatix and a
+# Turing-linked buyer said no for that reason). So the rule is deterministic, no model:
+#   alert  = it is about HER listing (offer / accepted / declined / message / question / purchase), or it
+#            names AI products, agent or LLM traces, coding agents, AI-built code;
+#   silent = anything else (finance archives, legal files, manually-written code only).
+# Platform domains are judged here; person-to-person buyers (Fermatix) still go through the classifier.
+# ═══════════════════════════════════════════════════════════════════════════════
+def _domain_list(env_name, default):
+    raw = os.getenv(env_name, default)
+    return tuple(d.strip().lower().lstrip("@") for d in raw.split(",") if d.strip())
+
+
+def _sender_host(from_email):
+    s = (from_email or "").lower()
+    return s[s.rfind("@") + 1:] if "@" in s else ""
+
+
+def _host_in(host, domains):
+    return any(host == d or host.endswith("." + d) for d in domains)
+
+
+DATA_BUYER_AI_TERMS = (
+    "ai product", "agent and llm", "agent trace", "llm trace", "agent session", "llm session",
+    "coding agent", "ai coding", "claude code", "codex", "cursor", "openhands", "cline",
+    "langfuse", "langsmith", "openrouter", "ai-generated code", "ai generated code",
+    "ai-assisted", "ai assisted", "ai-built", "agentic", "model trace", "tool call",
+    "language model", "llm app", "ai chat", "ai assistant",
+)
+DATA_BUYER_MANUAL_ONLY = (
+    "human-written", "human written", "manually written", "manually coded", "hand-written",
+    "handwritten code", "written by humans", "no ai-generated", "no ai generated",
+)
+_LISTING_EVENT = re.compile(r"\b(offer|offers|accepted|declined|rejected|message|question|interested|purchase|purchased|sold|payout sent|withdrawn)\b", re.I)
+
+
+def data_buyer_verdict(from_email, subject, body):
+    """None when the sender is not a data-buying platform. Otherwise {alert, why, lines}."""
+    if not _host_in(_sender_host(from_email), _domain_list("VJH_DATA_BUYER_PLATFORMS", "datavendor.ai")):
+        return None
+    subject = subject or ""
+    text = (subject + "\n" + (body or "")).lower()
+    if _LISTING_EVENT.search(subject):
+        return {"alert": True, "why": "about your listing", "lines": [subject]}
+    hits = [t for t in DATA_BUYER_AI_TERMS if t in text]
+    manual = [t for t in DATA_BUYER_MANUAL_ONLY if t in text]
+    if not hits:
+        return {"alert": False, "why": "not about AI products", "lines": []}
+    if manual:
+        return {"alert": False, "why": "wants manually written code (" + manual[0] + ")", "lines": []}
+    lines = []
+    for raw in (body or "").splitlines():
+        ln = raw.strip()
+        if ln and any(t in ln.lower() for t in DATA_BUYER_AI_TERMS) and ln not in lines:
+            lines.append(ln[:220])
+        if len(lines) >= 6:
+            break
+    return {"alert": True, "why": "AI products: " + ", ".join(hits[:4]), "lines": lines or [subject]}
 
 # 2026-10-27 — dedupe moved from IMAP SEQUENCE numbers to UIDs. A sequence number is a position: archive or
 # delete one mail and every later mail renumbers, so a NEW employer mail could land on a number already in
@@ -324,6 +391,7 @@ class ResponseType(Enum):
     ACKNOWLEDGMENT = "ack"         # "We received your application"
     SPAM = "spam"                  # Unrelated, marketing, etc.
     UNKNOWN = "unknown"            # Needs manual review
+    DATA_BUYER = "data_buyer"      # 9 Dec 2026: a data-buying platform, about AI products or her listing
 
 
 @dataclass
@@ -791,7 +859,14 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
     def _uid_key(self, folder, uidvalidity, uid) -> str:
         """Stable dedupe key: mailbox + folder + UIDVALIDITY + UID. Never a position."""
         name = getattr(self, "_mailbox_name", "zoho")
-        tag = "inbox" if folder.upper() == "INBOX" else "spam"
+        # INBOX and the spam folders keep their old tags (keys already on disk); every other folder gets its own
+        # name, so two folders can never share a key (9 Dec 2026, Zoho Notification / Newsletter / Archive).
+        if folder.upper() == "INBOX":
+            tag = "inbox"
+        elif "spam" in folder.lower():
+            tag = "spam"
+        else:
+            tag = re.sub(r"[^a-z0-9]+", "-", folder.lower()).strip("-") or "folder"
         v = uidvalidity.decode() if isinstance(uidvalidity, bytes) else str(uidvalidity)
         u = uid.decode() if isinstance(uid, bytes) else str(uid)
         return f"{name}:{tag}:{v}:uid{u}"
@@ -866,7 +941,29 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
 
                     msg = email.message_from_bytes(msg_data[0][1])
                     from_name, from_email, subject, body, received_at = self._parse_email(msg)
-                    
+
+                    # 9 Dec 2026: a data-buying platform is judged by a fixed rule, never by the job classifier
+                    # (see DATA BUYERS above). Silent ones cost no model call and are said once in the log.
+                    _dv = data_buyer_verdict(from_email, subject, body)
+                    if _dv is not None:
+                        self.processed_email_ids.add(key)
+                        self._save_processed_ids()
+                        if received_at < datetime.now(received_at.tzinfo) - timedelta(hours=hours_back):
+                            continue
+                        if not _dv["alert"]:
+                            logger.info("[data-buyer] no alert (%s): %s", _dv["why"], (subject or "")[:80])
+                            continue
+                        logger.info("[data-buyer] ALERT (%s): %s", _dv["why"], (subject or "")[:80])
+                        responses.append(DetectedResponse(
+                            email_id=email_id.decode() if isinstance(email_id, bytes) else str(email_id),
+                            from_email=from_email, from_name=from_name, subject=subject,
+                            body_preview="\n".join(_dv["lines"])[:500], received_at=received_at,
+                            response_type=ResponseType.DATA_BUYER, confidence=1.0,
+                            company_name=_sender_host(from_email), suggested_action="Open it and decide; nothing was answered.",
+                            ai_analysis=_dv["why"],
+                        ))
+                        continue
+
                     # Skip Greenhouse verification emails
                     if "security code" in subject.lower() or "greenhouse" in from_email.lower():
                         if "security code" in subject.lower():
@@ -1111,7 +1208,7 @@ def _is_business_development_thread(response) -> bool:
     Configure with VJH_BD_DOMAINS (comma-separated). Add a domain whenever a selling
     thread opens with a company that is not an employer.
     """
-    raw = os.getenv("VJH_BD_DOMAINS", "fermatix.ai")
+    raw = os.getenv("VJH_BD_DOMAINS", "fermatix.ai,datavendor.ai")
     domains = {d.strip().lower().lstrip("@") for d in raw.split(",") if d.strip()}
     if not domains:
         return False
@@ -1190,6 +1287,24 @@ def push_response_to_hubspot(response):
         logger.warning("[ResponseDetector->HubSpot] HTTP " + str(e.code) + ": " + errbody)
     except Exception as e:
         logger.warning("[ResponseDetector->HubSpot] push failed (non-fatal): " + str(e))
+
+
+def data_buyer_already_alerted(response, db_path: str = "autonomous_data/vibejobhunter.db") -> bool:
+    """9 Dec 2026: DataVendor writes to BOTH her addresses (Zoho and Gmail), so the same roundup arrives twice
+    with two different mail ids. One alert per sender + subject."""
+    import sqlite3
+    try:
+        conn = sqlite3.connect(db_path)
+        try:
+            row = conn.execute(
+                "SELECT 1 FROM detected_responses WHERE response_type = ? AND lower(from_email) = ? AND subject = ? LIMIT 1",
+                (ResponseType.DATA_BUYER.value, (response.from_email or "").lower(), response.subject or ""),
+            ).fetchone()
+        finally:
+            conn.close()
+        return row is not None
+    except Exception:
+        return False
 
 
 def save_response_to_db(response: DetectedResponse, db_path: str = "autonomous_data/vibejobhunter.db"):
