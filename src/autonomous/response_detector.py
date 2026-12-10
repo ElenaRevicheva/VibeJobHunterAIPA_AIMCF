@@ -345,7 +345,9 @@ def data_buyer_verdict(from_email, subject, body):
 #   silent = other mail from those senders (product news, receipts), said once in the log.
 # Rides the data-buyer delivery (Telegram only, one alert per sender + subject, never a HubSpot deal).
 # ═══════════════════════════════════════════════════════════════════════════════
-_WATCH_TOPIC = re.compile(r"(support|conversation|ticket|case|explore|creator|invit|replied|reply|response to your|your question|your request)", re.I)
+# Judged on the SUBJECT only: every Anthropic mail footer says "support" or "reply", and a 60-day dry run on her
+# real mail (10 Dec) gave 19 false alerts (receipts, product news, model retirements) when the body counted.
+_WATCH_TOPIC = re.compile(r"(^re:|support|conversation|ticket|explore|creator|invit|replied|response to your|your question|your request)", re.I)
 
 
 def watched_reply_verdict(from_email, from_name, subject, body):
@@ -360,7 +362,7 @@ def watched_reply_verdict(from_email, from_name, subject, body):
     by_sender = _host_in(_sender_host(from_email), senders) or "anthropic" in name
     if not ids and not by_sender:
         return None
-    if not ids and not _WATCH_TOPIC.search(text[:4000]):
+    if not ids and not _WATCH_TOPIC.search(subject.strip()):
         return {"alert": False, "why": "watched sender, not a reply or support mail", "lines": []}
     lines = [ln.strip()[:220] for ln in (body or "").splitlines() if ln.strip()][:6]
     why = ("watched id " + ids[0]) if ids else ("watched sender " + (_sender_host(from_email) or name))

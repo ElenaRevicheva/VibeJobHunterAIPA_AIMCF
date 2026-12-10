@@ -37,3 +37,11 @@ def test_recruiter_called_claude_stays_on_the_job_path():
 
 def test_unrelated_mail_is_not_watched():
     assert watched_reply_verdict("jane@" "acme-talent.com", "Jane", "Interview next week?", "Are you free?") is None
+
+
+def test_receipts_and_model_notices_are_silent_even_with_support_in_the_footer():
+    footer = "\n\nQuestions? Contact support. Please do not reply to this email."
+    for subj in ("Your receipt from Anthropic, PBC #2624-5569-0975",
+                 "[Action required]: Deprecation reminder for Claude Sonnet 4.5",
+                 "We're retiring Dispatch, starting December 7", "Introducing Claude Fable 5.2"):
+        assert watched_reply_verdict("invoice@" "mail.anthropic.com", "Anthropic", subj, "Details." + footer)["alert"] is False
