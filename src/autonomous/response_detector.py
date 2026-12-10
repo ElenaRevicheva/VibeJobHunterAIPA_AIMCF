@@ -335,6 +335,37 @@ def data_buyer_verdict(from_email, subject, body):
             break
     return {"alert": True, "why": "AI products: " + ", ".join(hits[:4]), "lines": lines or [subject]}
 
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# WATCHED REPLIES (10 Dec 2026, Elena: "all my folders inside zoho and gmail 24/7 monitored for such kinds of
+# replies"). She asked Anthropic support how Explore creators get invited (conversation 215477242274824); the
+# answer comes by e-mail. The job classifier would read it as "not a job reply" and stay silent. So, no model:
+#   alert  = the mail carries a watched id (VJH_WATCH_IDS) anywhere, or comes from a watched sender
+#            (VJH_WATCH_SENDERS, by domain or display name) AND is about support / a reply / Explore;
+#   silent = other mail from those senders (product news, receipts), said once in the log.
+# Rides the data-buyer delivery (Telegram only, one alert per sender + subject, never a HubSpot deal).
+# ═══════════════════════════════════════════════════════════════════════════════
+_WATCH_TOPIC = re.compile(r"(support|conversation|ticket|case|explore|creator|invit|replied|reply|response to your|your question|your request)", re.I)
+
+
+def watched_reply_verdict(from_email, from_name, subject, body):
+    """None when the mail is not watched. Otherwise {alert, why, lines}."""
+    subject = subject or ""
+    text = subject + "\n" + (body or "")
+    ids = [i for i in _domain_list("VJH_WATCH_IDS", "215477242274824") if i in text]
+    senders = _domain_list("VJH_WATCH_SENDERS", "anthropic.com,claude.com")
+    name = (from_name or "").lower()
+    # Display name only for "anthropic" (help desks may send from a vendor domain). Never "claude": a recruiter
+    # called Claude must stay on the job path.
+    by_sender = _host_in(_sender_host(from_email), senders) or "anthropic" in name
+    if not ids and not by_sender:
+        return None
+    if not ids and not _WATCH_TOPIC.search(text[:4000]):
+        return {"alert": False, "why": "watched sender, not a reply or support mail", "lines": []}
+    lines = [ln.strip()[:220] for ln in (body or "").splitlines() if ln.strip()][:6]
+    why = ("watched id " + ids[0]) if ids else ("watched sender " + (_sender_host(from_email) or name))
+    return {"alert": True, "why": why, "lines": lines or [subject]}
+
 # 2026-10-27 — dedupe moved from IMAP SEQUENCE numbers to UIDs. A sequence number is a position: archive or
 # delete one mail and every later mail renumbers, so a NEW employer mail could land on a number already in
 # processed_email_ids.txt and be skipped unread. A UID never changes (keyed with UIDVALIDITY). For INBOX mail
@@ -945,6 +976,11 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
                     # 9 Dec 2026: a data-buying platform is judged by a fixed rule, never by the job classifier
                     # (see DATA BUYERS above). Silent ones cost no model call and are said once in the log.
                     _dv = data_buyer_verdict(from_email, subject, body)
+                    if _dv is None:
+                        # 10 Dec 2026: a reply she is waiting for (Anthropic support, Explore). Same delivery.
+                        _dv = watched_reply_verdict(from_email, from_name, subject, body)
+                        if _dv is not None:
+                            _dv["why"] = "📬 " + _dv["why"]
                     if _dv is not None:
                         self.processed_email_ids.add(key)
                         self._save_processed_ids()

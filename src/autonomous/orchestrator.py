@@ -1060,8 +1060,10 @@ class AutonomousOrchestrator:
                     continue
                 if self.telegram:
                     _lines = "\n".join("• " + _html_escape(x) for x in str(lead.body_preview or "").splitlines() if x.strip())
+                    # 10 Dec 2026: watched replies (Anthropic support) ride this path; their reason starts with 📬.
+                    _watched = str(lead.ai_analysis or "").startswith("📬")
                     await self._deliver_alert(
-                        "💰 <b>Data buyer: AI products</b>\n\n"
+                        ("📬 <b>Reply you were waiting for</b>\n\n" if _watched else "💰 <b>Data buyer: AI products</b>\n\n") +
                         f"<b>From:</b> {_html_escape(str(lead.company_name or lead.from_email or ''))}\n"
                         f"<b>Subject:</b> {_html_escape(str(lead.subject or ''))}\n"
                         f"<b>Why you see it:</b> {_html_escape(str(lead.ai_analysis or ''))}\n\n"
