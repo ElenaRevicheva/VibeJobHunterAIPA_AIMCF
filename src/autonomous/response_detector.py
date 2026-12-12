@@ -368,6 +368,52 @@ def watched_reply_verdict(from_email, from_name, subject, body):
     why = ("watched id " + ids[0]) if ids else ("watched sender " + (_sender_host(from_email) or name))
     return {"alert": True, "why": why, "lines": lines or [subject]}
 
+
+# ═══════════════════════════════════════════════════════════════════════════════
+# FILM FESTIVAL ANSWERS (12 Dec 2026, Elena: "I do not have time to monitor my email"). Her film MORTAL KOMBAT is at
+# three festivals through FilmFreeway: Bogota (answer by 15 Feb 2027), DELETE TV (14 Mar), Cadence (15 Mar). The calendar
+# skip below drops every "noreply@" sender, and FilmFreeway writes from noreply@, so an answer would have been lost.
+# No model:
+#   alert  = FilmFreeway mail naming one of the festivals or the film; mail from a festival's own domain; or any
+#            sender naming a festival together with the film or with her entry;
+#   silent = FilmFreeway marketing (m.filmfreeway.com), receipts, festival spotlights, DCP offers.
+# The yes/no guess is only a headline; the alert always says to open the mail. Same delivery as WATCHED REPLIES.
+# ═══════════════════════════════════════════════════════════════════════════════
+FESTIVAL_NAMES = (
+    ("Bogotá erotic film showcase", re.compile(r"muestra\s+de\s+cine\s+er[oó]tico|mceppb7072", re.I)),
+    ("DELETE TV", re.compile(r"\bdelete[\s-]?tv\b", re.I)),
+    ("Cadence Video Poetry", re.compile(r"cadence\s+video\s+poetry", re.I)),
+)
+_FESTIVAL_FILM = re.compile(r"mortal\s+kombat", re.I)
+_FESTIVAL_ENTRY = re.compile(r"\b(your (film|submission|project|entry)|official selection|selected|tu (pel[ií]cula|obra|corto\w*)|su (pel[ií]cula|obra)|seleccionad\w*)\b", re.I)
+_FESTIVAL_NOISE = re.compile(r"checkout success|receipt|\bdcp\b|spotlight|% off|\$\d+ off|newsletter", re.I)
+_FESTIVAL_NO = re.compile(r"unfortunately|regret|not (been )?selected|unable to (include|select|accept)|lamentamos|no (ha|fue) (sido )?seleccionad", re.I)
+_FESTIVAL_YES = re.compile(r"congratulations|(has|have) been (selected|accepted)|you('re| are| were) (selected|accepted|in)\b|official selection|felici(taciones|dades)|ha sido seleccionad|fue seleccionad", re.I)
+
+
+def festival_reply_verdict(from_email, from_name, subject, body):
+    """None when the mail is not about her festival entries. Otherwise {alert, why, lines, tag}."""
+    subject = subject or ""
+    host = _sender_host(from_email)
+    text = re.sub(r"\s+", " ", subject + " \n " + (from_name or "") + " \n " + (body or ""))
+    names = [n for n, rx in FESTIVAL_NAMES if rx.search(text)]
+    film = bool(_FESTIVAL_FILM.search(text))
+    if _host_in(host, ("filmfreeway.com",)):
+        if host == "m.filmfreeway.com" or _FESTIVAL_NOISE.search(subject):
+            return {"alert": False, "why": "FilmFreeway receipt or marketing", "lines": []}
+        if not names and not film:
+            return {"alert": False, "why": "FilmFreeway, not about her entries", "lines": []}
+    elif _host_in(host, _domain_list("VJH_FESTIVAL_DOMAINS", "delete-tv.com,cadencevideopoetry.org,nwfilmforum.org")):
+        pass
+    elif not (names and (film or _FESTIVAL_ENTRY.search(text))):
+        return None
+    result = "looks like NO" if _FESTIVAL_NO.search(text) else "looks like YES 🎉" if _FESTIVAL_YES.search(text) else "news, open it"
+    who = ", ".join(names) or host
+    hits = [x.strip()[:220] for x in re.split(r"(?<=[.!?])\s+", text)
+            if _FESTIVAL_FILM.search(x) or _FESTIVAL_YES.search(x) or _FESTIVAL_NO.search(x)]
+    return {"alert": True, "why": "FILM FESTIVAL, " + result + ": " + who, "lines": hits[:4] or [subject], "tag": who}
+
+
 # 2026-10-27 — dedupe moved from IMAP SEQUENCE numbers to UIDs. A sequence number is a position: archive or
 # delete one mail and every later mail renumbers, so a NEW employer mail could land on a number already in
 # processed_email_ids.txt and be skipped unread. A UID never changes (keyed with UIDVALIDITY). For INBOX mail
@@ -981,6 +1027,13 @@ Be accurate. POSITIVE means they want to talk. ACKNOWLEDGMENT is just receipt co
                     if _dv is None:
                         # 10 Dec 2026: a reply she is waiting for (Anthropic support, Explore). Same delivery.
                         _dv = watched_reply_verdict(from_email, from_name, subject, body)
+                        if _dv is None:
+                            # 12 Dec 2026: an answer from a film festival (FilmFreeway). Same delivery.
+                            _dv = festival_reply_verdict(from_email, from_name, subject, body)
+                            if _dv is not None and _dv.get("tag"):
+                                # One alert per sender + subject: FilmFreeway reuses one subject for every festival,
+                                # so name the festival and the hour, or the second answer would be swallowed.
+                                subject = f"{subject} [{_dv['tag']}, {received_at:%d %b %H:%M}]"
                         if _dv is not None:
                             _dv["why"] = "📬 " + _dv["why"]
                     if _dv is not None:
