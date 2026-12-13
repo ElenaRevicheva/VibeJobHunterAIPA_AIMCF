@@ -391,6 +391,12 @@ _FESTIVAL_NO = re.compile(r"unfortunately|regret|not (been )?selected|unable to 
 _FESTIVAL_YES = re.compile(r"congratulations|(has|have) been (selected|accepted)|you('re| are| were) (selected|accepted|in)\b|official selection|felici(taciones|dades)|ha sido seleccionad|fue seleccionad", re.I)
 
 
+# 13 Dec 2026: Niio (digital art platform), Open Call Art Program S1, film AREAREA submitted 12 Oct 2026. It notifies only
+# artists it selects, and its robot sender also sends promotions, so only mail about the submission alerts.
+_NIIO_ENTRY = re.compile(r"\barearea\b|mortal\s+kombat|open call|art program s1|your (submission|application|artworks?)\b.{0,80}\b(selected|accepted|review|approved|declined)|curatorial (team|committee)|curator@|curatorial@", re.I)
+_NIIO_NOISE = re.compile(r"ready for preview|finished processing|submitted successfully|failed processing", re.I)
+
+
 def festival_reply_verdict(from_email, from_name, subject, body):
     """None when the mail is not about her festival entries. Otherwise {alert, why, lines, tag}."""
     subject = subject or ""
@@ -398,7 +404,13 @@ def festival_reply_verdict(from_email, from_name, subject, body):
     text = re.sub(r"\s+", " ", subject + " \n " + (from_name or "") + " \n " + (body or ""))
     names = [n for n, rx in FESTIVAL_NAMES if rx.search(text)]
     film = bool(_FESTIVAL_FILM.search(text))
-    if _host_in(host, ("filmfreeway.com",)):
+    if _host_in(host, ("niio.com", "niio.email")):
+        if _NIIO_NOISE.search(text):
+            return {"alert": False, "why": "Niio upload or submission receipt", "lines": []}
+        if not _NIIO_ENTRY.search(text):
+            return None
+        names = ["Niio Open Call"]
+    elif _host_in(host, ("filmfreeway.com",)):
         if host == "m.filmfreeway.com" or _FESTIVAL_NOISE.search(subject):
             return {"alert": False, "why": "FilmFreeway receipt or marketing", "lines": []}
         if not names and not film:

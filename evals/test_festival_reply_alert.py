@@ -49,3 +49,23 @@ def test_other_mail_is_left_alone():
     assert festival_reply_verdict("jane@" "acme-talent.com", "Jane", "You have been selected for an interview", "Hi") is None
     assert festival_reply_verdict("no-reply@" "vimeo.com", "Vimeo", "Your video is ready", "MORTAL KOMBAT") is None
     assert watched_reply_verdict(FF, "FilmFreeway", "Judging Status Update", "DELETE TV") is None
+
+
+NIIO = "site@" "niio.email"
+
+
+def test_niio_selection_alerts():
+    v = festival_reply_verdict(NIIO, "Niio", "Niio Open Call - Art Program S1", "Congratulations! Your artwork AREAREA has been selected.")
+    assert v["alert"] and "YES" in v["why"] and "Niio" in v["tag"]
+    v = festival_reply_verdict("curatorial@" "niio.com", "Niio", "Your submission", "The curatorial team would like to talk.")
+    assert v["alert"]
+
+
+@pytest.mark.parametrize("subj,body", [
+    ("Elena, Enjoy art every day with Niio", "Browse curated selections and our featured artcasts."),
+    ("Artwork AREAREA finished processing on Niio", "Your artwork AREAREA has finished processing and is ready for your use."),
+    ("Niio Open Call - Art Program S1 Submission", "Your application was submitted successfully. The organizers will review your submission."),
+])
+def test_niio_promotions_and_receipts_are_silent(subj, body):
+    v = festival_reply_verdict(NIIO, "Niio Art", subj, body)
+    assert v is None or v["alert"] is False
