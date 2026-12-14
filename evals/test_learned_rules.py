@@ -346,3 +346,42 @@ def test_examples_prefer_rejections_with_a_reason():
                          why="her reason: Location only Colombia")
     _, negatives = s._pick_examples(ledger)
     assert negatives[0].startswith("AI Solutions Consultant Old — her reason: Location only Colombia")
+
+
+# ── an overruled veto is asked a second question (14 Dec 2026) ──
+def _two_answers(monkeypatch, *answers):
+    from src.core import llm_judge as j
+    seen, left = [], list(answers)
+    monkeypatch.setattr(j, "_call_llm", lambda p, *a, **k: (seen.append(p), (left.pop(0) if left else "", []))[1])
+    return j, seen
+
+
+_ARCHITECT = ("Senior AI Architect", "ExampleCo", "Remote — Europe, South America, Central America or Mexico",
+          "Design an AI agent. Senior-level software engineering experience, with 5+ years of professional experience. "
+          "Open to candidates in Central America.")
+_LOC = '{"fit": false, "reason": "2. Explicitly requires residency in Europe, South America, Central America"}'
+
+
+def test_overruled_location_veto_still_hears_the_other_reason(monkeypatch):
+    """A location veto was overruled and nobody asked about the years of software engineering in the posting."""
+    j, seen = _two_answers(monkeypatch, _LOC, '{"fit": false, "reason": "3. disqualifier (iv): 5+ years software engineering"}')
+    ok, why = j.judge_fit(*_ARCHITECT)
+    assert not ok and "software engineering" in why
+    assert len(seen) == 2 and "criterion 2 is MET" in seen[1] and "Title: Senior AI Architect" in seen[1]
+
+
+def test_second_question_never_loses_a_job_by_itself(monkeypatch):
+    """Approved, the same criterion again, no answer, or unreadable: the overrule stands exactly as before."""
+    generic_seo = '{"fit": false, "reason": "4. Role is generic SEO/content writing with no AI systems"}'
+    for second in ('{"fit": true, "reason": "all met"}', _LOC, "", "no json here", generic_seo):
+        j, _ = _two_answers(monkeypatch, _LOC, second)
+        ok, why = j.judge_fit(*_ARCHITECT)
+        assert ok and why.startswith("criterion-2 veto overruled"), second
+
+
+def test_plain_word_ai_counts_as_ai_work():
+    """A leadership listing that says "use AI constantly" was refused as having no AI in it."""
+    from src.core.fit_gate import iron_clad_fit
+    loc = "Remote — Worldwide / LATAM"
+    assert iron_clad_fit("Chief of Staff", loc, "Founder's right hand. On AI: AI makes output cheap. Use AI constantly.")
+    assert not iron_clad_fit("Chief of Staff", loc, "Founder's right hand at a logistics company. We like AI.")

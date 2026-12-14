@@ -614,6 +614,39 @@ def _examples_mode() -> str:
         return "recent"
 
 
+_CODING_REASON = re.compile(r"software[- ]engineer|software develop|\bcoding\b|disqualifier|back-?end|hand-?writ", re.IGNORECASE)
+
+
+def _rejudge(prompt: str, settled_criterion: int, why: str) -> tuple:
+    """Ask once more after a veto was overruled: is there any OTHER reason to reject?
+
+    14 Dec 2026, a "Senior AI Architect" listing: the judge vetoed on location (wrongly, it is open to Central
+    America), the overrule returned "approved", and nobody asked about the years of hand-written software
+    engineering the same posting demands. The judge names ONE reason, so overruling it says nothing about
+    the other criteria. Asked again with the location settled it named that requirement 4/4.
+    Returns (False, reason) ONLY for a coding reason: the replay of 14 Dec showed a free second veto dropping
+    "SEO / AEO Specialist" (her GEO lane) as "generic SEO". Any other reason, no answer, unreadable JSON or the
+    same criterion again -> (True, "") = the behaviour before this function.
+    """
+    note = (f"ALREADY CHECKED BY CODE: criterion {settled_criterion} is MET for this job ({why}). "
+            f"Do not reject for criterion {settled_criterion}. Judge all the OTHER criteria.\n\nJOB:\n")
+    head, sep, tail = prompt.rpartition("JOB:\nTitle:")
+    if not sep:
+        return True, ""
+    text, _ = _call_llm(f"{head}{note}Title:{tail}")
+    m = re.search(r'\{[^{}]*\}', text or "", re.DOTALL)
+    try:
+        result = json.loads(m.group()) if m else {}
+    except Exception:
+        return True, ""
+    reason = str(result.get("reason", ""))[:120]
+    if result.get("fit", True) or re.match(rf"^\s*(?:criterion\s*)?{settled_criterion}\b", reason, re.IGNORECASE):
+        return True, ""
+    if not _CODING_REASON.search(reason):
+        return True, ""
+    return False, reason
+
+
 def judge_fit(title: str, company: str, location: str, desc: str, url: str = None) -> tuple:
     """Judge a job against Elena's criteria. Returns (is_fit: bool, reason: str).
     FAIL-OPEN: returns (True, ...) if no provider is available.
@@ -676,14 +709,26 @@ def judge_fit(title: str, company: str, location: str, desc: str, url: str = Non
     if not fit and _CRIT2_REASON.match(reason) and latam_veto_is_wrong(title, location, desc, reason):
         logger.info(f"⚖️ location veto OVERRULED (listing is open to LATAM/Americas, no roster excludes "
                     f"Panama): '{(title or '')[:60]}' @ {(company or '')[:40]} — judge said: {reason[:80]}")
+        ok, other = _rejudge(prompt, 2, "the listing is open to Panama")
+        if not ok:
+            logger.info(f"⚖️ second question: another reason to reject '{(title or '')[:60]}' — {other[:100]}")
+            return False, other
         return True, f"criterion-2 veto overruled — LATAM-open listing ({reason[:70]})"
     if not fit and _CRIT2_REASON.match(reason) and timezone_veto_is_wrong(reason, title, location, desc):
         logger.info(f"⚖️ time-zone veto OVERRULED (US Mountain/Pacific hours fit Panama UTC-5): "
                     f"'{(title or '')[:60]}' @ {(company or '')[:40]} — judge said: {reason[:80]}")
+        ok, other = _rejudge(prompt, 2, "US working hours fit Panama, UTC-5")
+        if not ok:
+            logger.info(f"⚖️ second question: another reason to reject '{(title or '')[:60]}' — {other[:100]}")
+            return False, other
         return True, f"criterion-2 veto overruled — US time-zone overlap fits UTC-5 ({reason[:60]})"
     if not fit and _CRIT6_REASON.search(reason) and pay_veto_is_wrong(desc):
         logger.info(f"⚖️ pay veto OVERRULED (the listing states no pay): '{(title or '')[:60]}' @ "
                     f"{(company or '')[:40]} — judge said: {reason[:80]}")
+        ok, other = _rejudge(prompt, 6, "the listing states no pay")
+        if not ok:
+            logger.info(f"⚖️ second question: another reason to reject '{(title or '')[:60]}' — {other[:100]}")
+            return False, other
         return True, f"criterion-6 veto overruled — listing states no pay ({reason[:70]})"
     return fit, reason
 

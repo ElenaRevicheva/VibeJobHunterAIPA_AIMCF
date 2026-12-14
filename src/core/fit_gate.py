@@ -480,6 +480,12 @@ def iron_clad_fit(title: str, location: str, desc: str) -> bool:
         # 2026-09-28: an employer that works AI-native is working the way she does.
         'ai-native', 'ai native', 'ai-first')) or any(p.search(blob) for p in _SEO_AEO_PATTERNS)
 
+    # 2026-12-14: "Use AI constantly, to take on more than one person could" (a Chief of Staff
+    # listing at an AI start-up) matched none of the phrases above, so the job never reached the judge.
+    # The plain word AI counts when it is in the title or is used three times or more; the judge decides the rest.
+    if not ai_aug:
+        ai_aug = bool(re.search(r"\bAI\b", title or "")) or len(re.findall(r"\bAI\b", desc or "")) >= 3
+
     # Strip NEGATED mentions first, so "no CS degree required" / "no leetcode"
     # don't falsely trip the heavy-coding exclusion — those are a GOOD sign.
     heavy_blob = blob
