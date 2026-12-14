@@ -33,6 +33,7 @@ Verified live 2026-08-04: 117 pages in the "programming" category alone.
 import asyncio
 import logging
 import re
+import time
 from typing import Dict, List
 
 from src.core.fit_gate import residency_includes_home
@@ -44,7 +45,12 @@ _UA = "Mozilla/5.0 (VibeJobHunter/1.0; +https://aideazz.xyz)"
 
 # Elena's lanes. Category feeds give volume; the search terms target the
 # AI-automation lane specifically, which categories alone under-serve.
-_CATEGORIES = ("programming", "data-science")
+_CATEGORIES = ("programming",)
+# 14 Dec 2026: the board renamed its shelves. "data-science" answers 404 (it is now
+# "data-science-analytics"), and her non-coder lanes have shelves of their own that were never
+# opened. Read LAST, after every feed above, so a slow day can only cost these, never the old ones.
+_EXTRA_CATEGORIES = ("machine-learning-ai", "operations-management", "innovation-agile",
+                     "digital-marketing", "data-science-analytics")
 _SEARCH_TERMS = (
     "inteligencia artificial",
     "machine learning",
@@ -85,6 +91,7 @@ _SEARCH_TERMS = (
 )
 _PER_PAGE = 30
 _MAX_PAGES = 2  # per feed — keeps one cycle's fetch bounded
+_STOP_BEFORE = 20  # seconds before the caller's timeout: stop and return what is already found
 
 # Panama, accent-folded. A listing restricted to specific countries that do not
 # include Panama is one Elena cannot hold, however "LATAM" the board is — the
@@ -206,18 +213,27 @@ def _to_job(rec: Dict) -> Dict:
 def _fetch_sync(timeout_seconds: int) -> List[Dict]:
     import requests
 
+    # The caller's timeout throws away EVERYTHING found so far, so stop in time ourselves.
+    deadline = time.monotonic() + max(timeout_seconds - _STOP_BEFORE, 10)
     jobs: List[Dict] = []
     seen = set()
     local_dropped = 0
     feeds = [f"{_BASE}/categories/{c}/jobs" for c in _CATEGORIES]
     feeds += [f"{_BASE}/search/jobs?query={requests.utils.quote(t)}" for t in _SEARCH_TERMS]
+    feeds += [f"{_BASE}/categories/{c}/jobs" for c in _EXTRA_CATEGORIES]
 
-    for feed in feeds:
+    for n, feed in enumerate(feeds):
+        if time.monotonic() > deadline:
+            logger.warning(f"[getonbrd] out of time: {len(feeds) - n} of {len(feeds)} feeds not read this round")
+            break
         for page in range(1, _MAX_PAGES + 1):
             sep = "&" if "?" in feed else "?"
             url = f'{feed}{sep}page={page}&per_page={_PER_PAGE}&expand=["company"]'
             try:
                 resp = requests.get(url, headers={"User-Agent": _UA}, timeout=20)
+                if resp.status_code == 404 and "/categories/" in feed:
+                    logger.warning(f"[getonbrd] shelf gone (404): {feed.split('/categories/')[1].split('/')[0]}")
+                    break
                 if resp.status_code != 200:
                     logger.debug(f"[getonbrd] HTTP {resp.status_code} for {url[:90]}")
                     break
@@ -228,6 +244,8 @@ def _fetch_sync(timeout_seconds: int) -> List[Dict]:
             if not data:
                 break
             for rec in data:
+                if time.monotonic() > deadline:
+                    break
                 job = _to_job(rec)
                 local = (rec.get("attributes") or {}).get("remote_modality") == "remote_local"
                 if job and job["id"] not in seen and local:
