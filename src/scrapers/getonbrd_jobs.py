@@ -45,7 +45,8 @@ _UA = "Mozilla/5.0 (VibeJobHunter/1.0; +https://aideazz.xyz)"
 
 # Elena's lanes. Category feeds give volume; the search terms target the
 # AI-automation lane specifically, which categories alone under-serve.
-_CATEGORIES = ("programming",)
+# "programming" closed at Elena's request (14 Dec 2026): her lanes are not hand-coding. To reopen: ("programming",)
+_CATEGORIES = ()
 # 14 Dec 2026: the board renamed its shelves. "data-science" answers 404 (it is now
 # "data-science-analytics"), and her non-coder lanes have shelves of their own that were never
 # opened. Read LAST, after every feed above, so a slow day can only cost these, never the old ones.
