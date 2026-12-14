@@ -43,6 +43,10 @@ GREENHOUSE_COMPANIES = [
     # boards-api.greenhouse.io and returned real open jobs (count at probe time).
     # These firms hire remote / LATAM by design and pay in Elena's $3K+ band.
     # ═══════════════════════════════════════════════════════════════
+    # 2026-12-13: boards the Google Jobs door had already learned (src/search/origin_boards.json) but
+    # this reader never opened; same 13 Dec check as the Ashby list below.
+    "nortal",           # 26 jobs — AI solution architects, LATAM
+    "robotsandpencils", # 22 jobs — AI product, remote LATAM
     "remotecom",      # Remote.com — 212 jobs, global-remote employer of record
     "gitlab",         # 183 jobs, all-remote company
     "wizeline",       # 33 jobs, LATAM nearshore (Mexico)
@@ -293,6 +297,13 @@ ASHBY_COMPANIES = [
     # Operator" (published 1 Sep) or "SEO & GEO Specialist", Elena's own lane; she
     # found the first by hand on the careers page. Google Jobs only shows what the
     # search terms ask for; the board shows everything they have open.
+    # 2026-12-13: boards the Google Jobs door had already learned (src/search/origin_boards.json) but
+    # this full-board reader never opened. All 181 such boards were run through the gates and the
+    # judge on 13 Dec; these are the ones with a fitting, LATAM-open role. Same miss as Scale Army.
+    "empirical",      # 8 jobs — fractional AI strategy / CTO, LATAM
+    "whippy",         # 25 jobs — AI agents; remote LATAM or US
+    "pencil",         # 23 jobs — generative-AI creative; LATAM roles
+    "wagmo",          # 9 jobs — AI automation, remote
     "Scale Army Careers",  # 77 jobs — nearshore recruiter, every posting "open to LATAM"
     "truelogic",      # 182 jobs — LATAM nearshore, AND THEY ALREADY REPLIED TO ELENA
     "n8n",            # 40 jobs — workflow-automation platform, exactly Elena's lane
