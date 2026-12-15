@@ -218,7 +218,9 @@ class JobMonitor:
 
             ats_jobs = await get_ats_jobs_safely(
                 target_roles=target_roles,
-                max_companies=40,
+                # 2026-12-13: was 40. Raised by 4, the most boards added to one list that day, so no
+                # board that was read before falls out of the slice. Sweep took ~75s of the 240s limit.
+                max_companies=44,
                 # 2026-07-30: was 90s. A full ATS sweep measured 77s on Oracle for
                 # 1,761 jobs (Truelogic alone: 186), so it sat right on the limit and
                 # tipped over under cycle load — and asyncio.wait_for DISCARDS
