@@ -162,7 +162,13 @@ _TIER3_TITLE = re.compile(
     r"\bdirector (of|,)\s*(ai|artificial intelligence|engineering|technology|machine learning|"
     r"data|product)\b|\b(ai|engineering|technology|product) director\b|"
     r"\bengineering (manager|lead|director)\b|"
-    r"\bproduct (manager|owner)\b|\bpm\b|\bhead of product\b",
+    r"\bproduct (manager|owner)\b|\bpm\b|\bhead of product\b|"
+    # 2026-12-15 (Elena, after "Fractional CISO @ Empirical" reached I Act TODAY: "I'm not a security
+    # specialist"): security seats are parked by title like the other seats she ruled out.
+    r"\bciso\b|\bchief (information )?security officer\b|\bhead of (information )?security\b|"
+    r"\b(cyber ?security|infosec|information security|security|devsecops|secops|appsec|soc)\s+"
+    r"(engineer|analyst|officer|architect|specialist|manager|lead|consultant|director|"
+    r"administrator|auditor)s?\b|\bpenetration tester\b|\bpen ?tester\b",
     re.IGNORECASE,
 )
 # The hands-on specialist half of her condition: a title that sells hands on ONE tool. Tool first,

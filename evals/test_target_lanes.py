@@ -402,3 +402,16 @@ def test_latam_as_a_market_is_not_a_residency_statement():
     desc = ("We are a global company with retail partners across LATAM and the US. "
             "You will work with Claude and Cursor on automation for founders.")
     assert not iron_clad_fit("AI Workflow Specialist", "Remote — India", desc)
+
+
+def test_security_seats_are_parked_her_lanes_are_not():
+    """15 Dec 2026, Elena: "I'm not a security specialist" — after 'Fractional CISO @ Empirical' reached
+    I Act TODAY. Security seats park by title; her implementation / strategy / operations titles stay open."""
+    from src.core.fit_gate import seat_out_of_lane
+    for t in ["Empirical - Fractional CISO", "Chief Information Security Officer", "Cybersecurity Analyst",
+              "Security Engineer (AI)", "Head of Security"]:
+        assert seat_out_of_lane(t), t
+    for t in ["AI Implementation Lead", "Enterprise Implementation Manager (Remote LATAM or US)",
+              "AI Strategist (Fractional or Full-time)", "AI Automation Engineer", "Trust & Safety Specialist",
+              "Social Security Benefits Specialist"]:
+        assert not seat_out_of_lane(t), t
