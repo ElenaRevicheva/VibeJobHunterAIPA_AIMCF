@@ -67,7 +67,7 @@ def door_run(monkeypatch, tmp_path, caplog):
     monkeypatch.setattr(door, "_is_origin_host", lambda u: True)   # 2026-10-24: see test_origin_board.py
     monkeypatch.setattr(door, "_salary_verdict", lambda *a, **k: ("unknown", None, ""))
     monkeypatch.setattr(door, "record_judged_posting", lambda *a, **k: False)
-    monkeypatch.setattr(door, "iron_clad_fit", lambda t, l, d: False)          # the gate said NO
+    monkeypatch.setattr(door, "iron_clad_fit", lambda t, l, d, **kw: False)    # the gate said NO
     monkeypatch.setattr(door, "push_crm_event", lambda payload: (200, {"ok": True, "hubspot": {"dealId": "1"}}))
     monkeypatch.setattr(door.time, "sleep", lambda s: None)
     caplog.set_level(logging.INFO, logger=door.log.name)
@@ -80,7 +80,8 @@ def door_run(monkeypatch, tmp_path, caplog):
             return judge_says
         monkeypatch.setattr(llm_judge, "judge_fit", judge)
         monkeypatch.setattr(door, "fetch_google_jobs", lambda q: [{
-            "title": "Mission.dev hiring AI Solutions Engineer in Latin America", "company_name": "Mission",
+            # 2026-12-15: was "AI Solutions Engineer", now a Tier 3 seat parked by title before any judge call.
+            "title": "Mission.dev hiring AI Implementation Lead in Latin America", "company_name": "Mission",
             "location": "", "description": desc, "related_links": [{"link": "https://jobs.example/1"}]}])
         door.ingest_once()
         return caplog.text
@@ -89,7 +90,7 @@ def door_run(monkeypatch, tmp_path, caplog):
 
 def test_a_snippet_is_never_judged_or_alerted(door_run):
     run, calls, alerts = door_run
-    snippet = "Mission.dev is hiring an AI Solutions Engineer in Latin America. Remote. Apply now."   # ~85 chars
+    snippet = "Mission.dev is hiring an AI Implementation Lead in Latin America. Remote. Apply now."  # ~85 chars
     text = run(snippet, (True, "All criteria met."))
     assert calls == [] and alerts == []                                  # no judge call, no Telegram
     assert f"no BORDERLINE check — posting not read ({len(snippet)} chars)" in text
@@ -106,7 +107,7 @@ def test_a_read_posting_with_an_overruled_veto_is_judged_but_not_alerted(door_ru
 def test_a_read_posting_the_judge_itself_approves_is_alerted(door_run):
     run, calls, alerts = door_run
     text = run("Full posting. " * 60, (True, "All criteria met."))
-    assert len(calls) == 1 and alerts == ["Mission.dev hiring AI Solutions Engineer in Latin America"]
+    assert len(calls) == 1 and alerts == ["Mission.dev hiring AI Implementation Lead in Latin America"]
     assert "BORDERLINE (gate NO / judge YES) -> alerting" in text
 
 
@@ -140,7 +141,9 @@ def test_judge_fit_keeps_the_veto_with_a_stubbed_model(monkeypatch):
 
 # ── F4 — "5+ years in software or integration engineering" is a hand-coding demand ──────────────────
 def test_years_in_software_engineering_is_heavy_coding():
-    title, loc = "Senior Forward Deployed Engineer", "Remote - LATAM"
+    # 2026-12-15: was "Senior Forward Deployed Engineer"; that title is now a Tier 3 seat the title veto
+    # parks before the description is read (Elena's lane decision). The years rule is about the text.
+    title, loc = "AI Implementation Lead", "Remote - LATAM"
     base = ("Fully remote from anywhere in Latin America. Build agentic AI systems and automation with LLM tools "
             "inside customer environments.")
     assert iron_clad_fit(title, loc, base)                                               # control: passes
@@ -160,8 +163,9 @@ def test_f4_is_broader_than_the_niuro_wording_pending_elenas_yes():
     and flip these two asserts."""
     base = ("Fully remote from anywhere in Latin America. Build agentic AI systems and automation with LLM tools "
             "inside customer environments.")
-    assert iron_clad_fit("AI Solutions Architect", "Remote - LATAM", base)
-    assert not iron_clad_fit("AI Solutions Architect", "Remote - LATAM",
+    # 2026-12-15: was "AI Solutions Architect", now a Tier 3 seat (parked by title, whatever the text).
+    assert iron_clad_fit("AI Strategist", "Remote - LATAM", base)
+    assert not iron_clad_fit("AI Strategist", "Remote - LATAM",
                              f"{base} 5+ years of experience in software development or technical consulting.")
     assert not iron_clad_fit("AI Automation Specialist", "Remote - LATAM",
                              f"{base} 2+ years in software development or no-code automation.")
@@ -171,8 +175,10 @@ def test_a_niuro_fde_shaped_posting_is_parked_for_the_years_line():
     title = "Senior Forward Deployed Engineer at Niuro • Santiago"
     years = " You bring 5+ years in software or integration engineering."
     assert years in NIURO_FDE
-    assert iron_clad_fit(title, "", NIURO_FDE.replace(years, ""))       # without the line: the gate passed it
-    assert not iron_clad_fit(title, "", NIURO_FDE)                      # with it: parked
+    # seat_check=False isolates the years line; since 15 Dec the title alone parks it too (Tier 3).
+    assert iron_clad_fit(title, "", NIURO_FDE.replace(years, ""), seat_check=False)  # without the line: passed
+    assert not iron_clad_fit(title, "", NIURO_FDE, seat_check=False)                 # with it: parked
+    assert not iron_clad_fit(title, "", NIURO_FDE.replace(years, ""))                # the title veto, 15 Dec
 
 
 # ── her full note is kept; her lessons read her verdict; the judge prompt stays bounded ─────────────

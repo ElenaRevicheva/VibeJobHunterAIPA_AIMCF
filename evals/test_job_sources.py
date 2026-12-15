@@ -174,8 +174,14 @@ def test_torre_keywords_follow_the_lane_decision():
     assert "ai evaluation" not in kws                      # lane dropped 6 Oct 2026
     for term in OUTLOOK_TERMS:
         assert term in kws, term
-    for kept in ("ai chief of staff", "ai operations lead", "chief ai officer", "creative technologist"):
+    for kept in ("ai chief of staff", "ai operations lead", "creative technologist"):
         assert kept in kws, kept                           # kept lanes still searched
+    # 2026-12-15 (Elena's lane decision): Tier 3 seats are not searched; domain-expert trainer gigs are.
+    for gone in ("ai engineer", "chief ai officer", "head of ai", "ai product manager", "director of ai",
+                 "vp of ai", "forward deployed", "gtm engineer", "python developer", "ai solutions architect"):
+        assert gone not in kws, gone
+    for new in ("ai strategist", "ai trainer", "ai evaluator", "ai enablement"):
+        assert new in kws, new
     assert len(kws) == len(set(kws))
 
 
@@ -192,7 +198,7 @@ def test_torre_refusals_print_red_and_stop_early(monitor, fake_http, caplog):
     assert calls[0][2]["json"] == JobMonitor._torre_payload(JobMonitor._TORRE_KEYWORDS[0])
     warn = _messages(caplog, logging.WARNING)
     assert f"❌ Torre.ai: 0 jobs — 3/3 requests failed (HTTP 400 {TORRE_400})" in warn
-    assert any("[ai engineer]: HTTP 400" in m for m in warn)          # each refusal is visible
+    assert any(f"[{JobMonitor._TORRE_KEYWORDS[0]}]: HTTP 400" in m for m in warn)  # each refusal is visible
     assert not any("✅ Torre.ai" in m for m in _messages(caplog))
     assert monitor._source_health["torre"]["failed"] == 3
 

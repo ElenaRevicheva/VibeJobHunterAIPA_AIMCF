@@ -42,12 +42,55 @@ def test_registry_is_rich_and_unique():
     # the registry sits at 96. The guard still catches a real gutting - it is not there to
     # stop a deliberate, measured cut, and padding it with invented titles to clear 100 would
     # defeat the point of the registry.
+    # 2026-12-15 (Elena's lane decision): the Tier 3 seats left the registry (product manager, solutions
+    # architect, head of AI / CAIO / CTO / VP, every engineer title) and the Tier 1, trainer and
+    # applied-to titles came in; the registry sits at 100 again.
     assert len(TITLES) >= 95
     lowered = [t.lower() for t in TITLES]
     assert len(lowered) == len(set(lowered)), "duplicate lane titles"
-    for must in ("Chief AI Officer", "AI Product Manager", "AI Solutions Architect",
-                 "AI Systems Consultant", "AI-Proficient Executive Assistant"):
+    for must in ("AI Implementation Lead", "AI Strategist", "AI Automation Specialist",
+                 "AI Operations Lead", "AI Systems Consultant", "AI-Proficient Executive Assistant",
+                 "AI Trainer, Legal Domain Expert"):
         assert must in TITLES
+    for gone in ("Chief AI Officer", "AI Product Manager", "AI Solutions Architect", "Head of AI",
+                 "Forward Deployed Engineer", "AI Automation Engineer", "Fractional CTO, AI"):
+        assert gone not in TITLES, gone
+
+
+# 2026-12-15 — Elena: "i approve tier 1 and tier 2. plus AI trainer or evaluator gigs - for ex, like
+# micro1 - but only when it does not require to be a manual coder or github or hubspot or any other
+# manual specialist because my agents implement the work". No lane title may be a seat the title veto
+# parks, and these real titles from her own ledger must be parked by title alone.
+@pytest.mark.parametrize("title", TITLES)
+def test_no_lane_title_is_a_ruled_out_seat(title):
+    from src.core.fit_gate import seat_out_of_lane
+    assert seat_out_of_lane(title) == "", title
+
+
+@pytest.mark.parametrize("title", [
+    "Founding Engineer", "Senior AI Engineer", "AI Automation Engineer", "N8N Automation Engineer",
+    "Senior Forward Deployed Engineer", "AI Solutions Architect", "Solution Architect (AI/LLM Inference)",
+    "Agentic AI Architect", "Senior Solutions Engineer", "Head of AI", "Chief AI Officer",
+    "Fractional Chief AI Officer / AI Strategy Leader (Advisor Network)", "Fractional CTO_Travel Tech Start-Up",
+    "Remote Fractional CTO AI SaaS & Cloud Scale", "Vice President of AI — Founding Leadership Role",
+    "AI Product Manager", "Senior PM, AI Agents", "Product Owner, AI Agents and Platform",
+    "GitHub Specialist", "HubSpot Specialist", "🚀 HighLevel (GHL) & AI Automation Specialist",
+    "Airtable/Zapier Automation Consultant (Contractor)", "Machine Learning Trainer",
+    "AI Software Engineering Domain Expert", "Python Coding Expert for AI Training",
+    "Chief Development Officer", "Head of Development - AI Delivery", "AI Tech Lead - Founding Team"])
+def test_ruled_out_seats_are_parked_by_title(title):
+    assert not iron_clad_fit(title, LOCATION, NEUTRAL_DESC), title
+    assert not title_on_lane(title), title
+
+
+@pytest.mark.parametrize("title", [
+    "Forward Deployed Strategist", "AI Workflow Architect", "Chief of Staff to CEO (LatAm), AI",
+    "Finance AI Agent Builder (Workday Adaptive Planning, Workflow Automation)",
+    "Head of AI Operations", "Generative AI Product Lead", "Russian Bilingual Expert",
+    "Sr. Technical Account Manager", "AI Deployment Specialist (EMEA & LATAM)"])
+def test_her_shapes_are_not_mistaken_for_ruled_out_seats(title):
+    from src.core.fit_gate import seat_out_of_lane
+    assert seat_out_of_lane(title) == "", title
 
 
 @pytest.mark.parametrize("title", TITLES)
@@ -76,7 +119,7 @@ def test_judge_prompt_formats_and_carries_guards():
     rendered = llm_judge._PROMPT.format(feedback="", title="x", company="y",
                                         location="z", desc="d")
     for guard in ("UTC-5", "EMPLOYEES only", "NEVER use reputation", "NO GUESSES",
-                  "AI LEADERSHIP IS A LANE", "$3,000", "YEARS OF EXPERIENCE",
+                  "SEATS SHE RULED OUT", "$3,000", "YEARS OF EXPERIENCE",
                   "whatever N is"):
         assert guard in rendered, guard
     assert "__LANES__" not in rendered
@@ -187,17 +230,30 @@ def test_outlook_creative_titles_sit_in_the_creative_lane(title):
     assert title in CREATIVE_TITLES, title
 
 
-def test_expert_evaluation_lane_is_dropped():
-    # Elena, 6 Oct 2026: dropped. The judge renders LANES, so gone here means gone there.
-    assert not any("EVALUATION" in lane["name"] for lane in target_lanes.LANES)
-    assert "EXPERT AI EVALUATION" not in llm_judge._PROMPT
+def test_domain_expert_evaluation_lane_is_reopened():
+    # corrects: "Elena dropped the expert-AI-evaluation lane (6 Oct 2026)" — was dropped, now re-opened
+    # for DOMAIN-EXPERT gigs only, because of her 15 Dec 2026 decision (quoted above). The old 6 Oct
+    # lane's generic titles stay out: the new lane names her domains (law, business, Russian-English).
+    lane = next(l for l in target_lanes.LANES if "EVALUATION" in l["name"])
+    assert lane["name"] == "AI TRAINING & EVALUATION — DOMAIN EXPERT (contract)"
+    for domain in ("law", "executive", "Russian-English"):
+        assert domain in lane["work"], domain
+    for no in ("coding", "GitHub", "HubSpot"):
+        assert no in lane["not"], no
     for gone in ("LLM Evaluator", "AI Red Team Specialist", "AI Tutor, Business & Product"):
         assert gone not in TITLES, gone
-        assert gone not in llm_judge._PROMPT, gone
-    # 2026-10-06 (review): removing the lane alone left the judge approving a $4,000/month eval
-    # gig 3/3 without the feedback block. Criterion 4 now names those gigs.
-    assert ("AI-model evaluation, rating, red-teaming, AI-training or AI-tutoring gigs whose core\n"
-            "   work is grading or teaching a model (Elena dropped that lane)") in llm_judge._PROMPT
+    # Criterion 4 keeps coding / GitHub / HubSpot-admin gigs out and points domain-expert gigs at lane f.
+    assert ("coder, a software engineer, a GitHub / HubSpot / CRM admin or any other hands-on tool\n"
+            "   specialist, or a domain that is not hers.") in llm_judge._PROMPT
+    assert "IS lane f: never\n   reject it as \"non-AI\"" in llm_judge._PROMPT
+    assert "Training, grading or evaluating an AI model IS AI work." in llm_judge._PROMPT
+    assert "   f) AI TRAINING & EVALUATION — DOMAIN EXPERT (contract) — " in llm_judge._PROMPT
+    assert "(Elena dropped that lane)" not in llm_judge._PROMPT
+
+
+def test_ai_leadership_is_no_longer_a_lane():
+    # 2026-12-15: head of AI / CAIO / CTO / VP are Tier 3 (Elena's lane decision).
+    assert "AI LEADERSHIP IS A LANE" not in llm_judge._PROMPT
 
 
 def test_creative_lane_letter_after_the_drop():
@@ -221,12 +277,12 @@ def test_iron_clad_still_rejects_us_only():
     # Army tests below. A US tag with no such sentence in the body is still parked.
     desc = NEUTRAL_DESC.replace("open to candidates anywhere in Latin America", "")
     assert "open to candidates" not in desc
-    assert not iron_clad_fit("AI Product Manager", "Remote — United States", desc)
+    assert not iron_clad_fit("AI Implementation Lead", "Remote — United States", desc)
 
 
 def test_iron_clad_us_tag_with_latam_residency_sentence_passes():
     # The body says in so many words that LATAM residents may apply; the tag is a label.
-    assert iron_clad_fit("AI Product Manager", "Remote — United States", NEUTRAL_DESC)
+    assert iron_clad_fit("AI Implementation Lead", "Remote — United States", NEUTRAL_DESC)
 
 
 def test_research_scientist_not_on_lane():
@@ -237,9 +293,10 @@ def test_research_scientist_not_on_lane():
                                  "src/scrapers/getonbrd_jobs.py",
                                  "src/search/serpapi_jobs_ingest.py"])
 def test_sources_search_for_new_lanes(rel):
+    # 2026-12-15: was "chief ai officer" / "ai product manager" (lanes opened 16 Sep, ruled out 15 Dec).
     text = (ROOT / rel).read_text(encoding="utf-8").lower()
-    assert "chief ai officer" in text
-    assert "ai product manager" in text
+    assert "ai transformation" in text
+    assert "chief of staff" in text
 
 
 def _load_feedback_sync():

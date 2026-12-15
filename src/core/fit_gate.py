@@ -109,10 +109,79 @@ def location_allows_home(location: str) -> bool:
     return True
 
 
-def title_on_lane(title: str) -> bool:
-    """True if the TITLE alone puts this role in one of Elena's three lanes."""
+# ── TIER 3 SEATS AND HANDS-ON SPECIALISTS (added 2026-12-15, Elena's lane decision) ──────────────
+# Her words, 15 Dec 2026: "i approve tier 1 and tier 2. plus AI trainer or evaluator gigs - for ex,
+# like micro1 - but only when it does not require to be a manual coder or github or hubspot or any
+# other manual specialist because my agents implement the work".
+# Tier 3 is OUT: engineer / developer seats, solutions architect / solutions engineer / forward
+# deployed engineer, head of AI / chief AI officer / CTO / VP, product manager seats.
+# Her own ledger (577 decisions, read on Oracle 15 Dec) says the same: she applied to 6% of the
+# engineer seats she was shown, 4% of the solutions-architect seats, 0% of head-of-AI / CAIO / CTO,
+# and rejected all six "Fractional CTO" titles; in micro1 she turned down "GitHub Specialist" and
+# "HubSpot Specialist". 252 of her 412 rejections were Tier 3 seats.
+# A TITLE veto, like the engineer and DevOps vetoes in iron_clad_fit, because the paid search often
+# sees only a short snippet; a title holds when the description cannot be read.
+# Kept on purpose: "AI Workflow Architect" / "Automation Architect" (designing the workflow is
+# Tier 1), "Forward Deployed Strategist" (she applied; not an engineer seat), "Product Lead" titles
+# her Professional Outlook publishes as hers ("Generative AI Product Lead") — only product MANAGER
+# and OWNER seats are out — and "Chief of Staff" (not a chief officer).
+_TIER3_TITLE = re.compile(
+    r"\b(engineers?|developers?|programmers?|swe|sde)\b|"
+    r"\b(solutions?|software|cloud|data|technical|enterprise|ai|ml|llm|genai|agents?|agentic|"
+    r"platform|systems?|infrastructure|integration|presales|pre-sales)\s+architect(ure)?\b|"
+    r"\barchitect\s*[,/(-]\s*ai\b|"
+    r"\bsolutions? (engineer|engineering|architect)|presales|pre-sales|"
+    r"\bhead of (ai|a\.i\.|artificial intelligence|machine learning|engineering|technology|"
+    r"development|data|solutions|product)\b(?!\s+(operations|adoption|enablement|implementation|"
+    r"automation|transformation|content))|"
+    r"\bchief (ai|a\.i\.|artificial intelligence|technology|technical|development|product|data|"
+    r"digital|innovation) officer\b|\bchief ai\b|\bcaio\b|(?<![a-z])cto(?![a-z])|\bcpo\b|\btech lead\b|"
+    r"\b(vp|svp|evp|vice president)\b|"
+    r"\bdirector (of|,)\s*(ai|artificial intelligence|engineering|technology|machine learning|"
+    r"data|product)\b|\b(ai|engineering|technology|product) director\b|"
+    r"\bengineering (manager|lead|director)\b|"
+    r"\bproduct (manager|owner)\b|\bpm\b|\bhead of product\b",
+    re.IGNORECASE,
+)
+# The hands-on specialist half of her condition: a title that sells hands on ONE tool. Tool first,
+# then the hands-on noun ("HubSpot Specialist", "n8n Expert", "HighLevel (GHL) & AI Automation
+# Specialist") — a title that only MENTIONS a tool after the role ("Finance AI Agent Builder
+# (Workday ...)", which she applied to) is left to the judge, which reads the whole posting.
+_HANDS_ON_TOOL = (r"github|gitlab|hubspot|salesforce|highlevel|\bghl\b|n8n|make\.com|zapier|"
+                  r"monday\.com|servicenow|netsuite|airtable|clickup|bubble|webflow|shopify|"
+                  r"wordpress|power ?automate|uipath")
+_HANDS_ON_SPECIALIST = re.compile(
+    r"(" + _HANDS_ON_TOOL + r")[^,|;]{0,40}?\b(specialist|expert|admin|administrator|developer|"
+    r"builder|technician|implementer|engineer|architect|consultant)s?\b|"
+    # Coding and machine-learning trainer / evaluator gigs: she trains models as a DOMAIN expert
+    # (law, executive work, Russian-English), never as a coder. "Machine Learning Trainer" and
+    # "AI Software Engineering Domain Expert" are her own micro1 / ledger rejections.
+    r"\b(coding|code|programming|python|javascript|typescript|java|golang|rust|c\+\+|sql|"
+    r"software|machine learning|ml)\b[^,|;]{0,30}?\b(trainer|tutor|evaluator|rater|annotator|"
+    r"reviewer|expert)s?\b|"
+    r"\b(trainer|tutor|evaluator|rater|annotator)s?\b[^,|;]{0,40}?\b(coding|programming|"
+    r"python|javascript|typescript|java|golang|rust|c\+\+|sql|software)\b",
+    re.IGNORECASE,
+)
+
+
+def seat_out_of_lane(title: str) -> str:
+    """Why this TITLE is a seat Elena ruled out on 15 Dec 2026, or "" when it is not.
+    "Tier 3 seat (...)" or "hands-on specialist (...)", with the words that matched."""
     t = title or ""
-    if _OFF_LANE_TITLE.search(t):
+    m = _HANDS_ON_SPECIALIST.search(t)
+    if m:
+        return f"hands-on specialist ({m.group(0).strip()[:40]})"
+    m = _TIER3_TITLE.search(t)
+    if m:
+        return f"Tier 3 seat ({m.group(0).strip()[:40]})"
+    return ""
+
+
+def title_on_lane(title: str) -> bool:
+    """True if the TITLE alone puts this role in one of Elena's lanes."""
+    t = title or ""
+    if _OFF_LANE_TITLE.search(t) or seat_out_of_lane(t):
         return False
     return bool(_ON_LANE_TITLE.search(t))
 
@@ -401,7 +470,12 @@ def no_ai_allowed(text: str) -> bool:
     return False
 
 
-def iron_clad_fit(title: str, location: str, desc: str) -> bool:
+def iron_clad_fit(title: str, location: str, desc: str, *, seat_check: bool = True) -> bool:
+    """seat_check=False skips ONLY the 15 Dec 2026 Tier 3 / hands-on-specialist title veto. The paid
+    search uses it once, for its client-lead door: a company hiring a Head of AI or a fractional CTO
+    is no job for her (Tier 3) but may still need her as a fractional consultant (Tier 1)."""
+    if seat_check and seat_out_of_lane(title):
+        return False
     title_l, loc, desc_l = (title or '').lower(), (location or '').lower(), (desc or '').lower()
     blob = f"{title_l} {loc} {desc_l}"
 

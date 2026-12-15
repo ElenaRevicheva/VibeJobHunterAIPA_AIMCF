@@ -737,9 +737,10 @@ class JobMonitor:
         # agents, the Make+Fable 5 concierge, WHITESPACE — and it pays $3-6K/mo remote, yet
         # it was almost absent from what VJH searched. Original 5 terms kept untouched.
         queries = ["AI automation", "no-code", "AI agent", "AI solutions", "prompt",
-                   "AI automation engineer", "AI agent developer", "automation engineer",
+                   # 2026-12-15 (Elena approved the lanes): five engineer terms out (AI automation / agent developer /
+                   # automation / AI integration / forward deployed engineer); Outlook titles in.
                    "n8n", "make.com", "Zapier", "workflow automation",
-                   "AI integration engineer", "AI implementation", "forward deployed engineer",
+                   "AI implementation", "AI strategist", "AI enablement", "workflow automation specialist",
                    # 2026-08-18: AI chief-of-staff / AI-proficient EA-PA lane — same
                    # supply-gap fix as Torre (job_gate.py / fit_gate.py already carve
                    # these titles through; they were never being SEARCHED for here).
@@ -748,7 +749,9 @@ class JobMonitor:
                    # 2026-09-16: AI product / consulting / leadership lanes — the judge and
                    # the scoring prompt now approve these (src/core/target_lanes.py), so
                    # supply has to ask for them too.
-                   "AI product manager", "chief AI officer", "head of AI", "AI consultant",
+                   # 2026-12-15: "AI product manager", "chief AI officer", "head of AI" out (Tier 3,
+                   # Elena's lane decision; fit_gate parks those titles). Trainer gigs re-opened in.
+                   "AI trainer", "AI evaluator", "AI deployment", "AI consultant",
                    "AI program manager", "AI transformation", "solutions consultant",
                    # 2026-09-28: creative AI lane (src/core/target_lanes.py) — never searched before.
                    "creative technologist", "generative AI producer", "AI video producer",
@@ -1500,12 +1503,19 @@ class JobMonitor:
     # These titles also serve the fractional/consulting lane.
     # 2026-10-06: lifted out of the loop unchanged (so tests can read it), minus
     # "ai evaluation" — Elena dropped the expert-AI-evaluation lane on 6 Oct.
+    # 2026-12-15: re-opened for DOMAIN-EXPERT gigs only (see "ai trainer" below).
     _TORRE_KEYWORDS = (
-        "ai engineer", "machine learning", "python developer", "automation engineer", "react developer",
+        # 2026-12-15 (Elena approved the lanes): "ai engineer", "machine learning", "python developer",
+        # "automation engineer", "react developer" out: engineer seats she rejects.
+        "ai strategist", "ai workflow automation specialist",
         "ai automation", "ai agents", "workflow automation", "n8n", "zapier",
         "prompt engineering", "ai integration", "no-code",
-        "head of ai", "ai consultant", "ai solutions architect",
-        "ai product manager", "ai strategy", "fractional cto",
+        "ai consultant", "ai strategy", "fractional ai",
+        # 2026-12-15: "head of ai", "ai product manager", "fractional cto", "forward deployed",
+        # "chief ai officer", "technical product manager ai", "director of ai", "vp of ai" and
+        # "gtm engineer" out — Tier 3 seats Elena ruled out; fit_gate parks those titles anyway.
+        # Domain-expert trainer / evaluator gigs re-opened (legal, business, Russian-English).
+        "ai trainer", "ai evaluator", "legal ai", "ai deployment",
         # 2026-08-05: employers who describe the WORK the way
         # Elena actually works. IgniteTech's board reads "we hire
         # individuals who already think in agents, not just
@@ -1513,8 +1523,8 @@ class JobMonitor:
         # style. Its own roles were Java/PMP-gated, but the
         # PHRASING is the signal: find the ones writing like that
         # and not demanding an enterprise stack.
-        "ai native", "agent orchestration", "agentic engineer",
-        "ai augmented", "forward deployed",
+        "ai native", "agent orchestration",
+        "ai augmented",
         # 2026-08-18: "Chief of Staff @ Pets Table" (a real posting
         # heavy on AI-driven operational systems + AI marketing
         # integration) was never fetched — no query asked Torre for
@@ -1528,10 +1538,10 @@ class JobMonitor:
         # 2026-09-16: AI product / consulting / leadership lanes
         # (src/core/target_lanes.py). Torre converts best of all
         # sources, so it gets the widest set of these.
-        "chief ai officer", "ai program manager", "technical product manager ai",
+        "ai program manager",
         "ai solutions consultant", "ai transformation", "ai implementation manager",
-        "ai adoption", "ai enablement", "director of ai", "vp of ai",
-        "conversational ai designer", "gtm engineer",
+        "ai adoption", "ai enablement",
+        "conversational ai designer",
         # 2026-09-28: creative AI lane — Torre is her best-converting source.
         "creative technologist", "generative ai producer", "ai video producer",
         "ai filmmaker", "creative ai", "genai content",

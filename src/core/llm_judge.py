@@ -129,6 +129,17 @@ _MAX_TOKENS = int(os.environ.get("JUDGE_MAX_TOKENS", "300"))
 # red-teaming / AI-training gigs. Same replay: 0/3 approved, each citing criterion 4, while an
 # AI Product Manager who owns an eval framework and an AI Automation Lead who sets up eval
 # checks stayed 3/3 approved, with and without the feedback block.
+#
+# 2026-12-15 (Elena's lane decision: "i approve tier 1 and tier 2. plus AI trainer or evaluator gigs
+# - for ex, like micro1 - but only when it does not require to be a manual coder or github or
+# hubspot or any other manual specialist because my agents implement the work"). Criterion 4:
+# corrects "AI-model evaluation ... gigs whose core work is grading or teaching a model (Elena
+# dropped that lane)" (6 Oct 2026) — was dropped, now re-opened for DOMAIN-EXPERT gigs only (lane f),
+# because of her 15 Dec decision; coding / GitHub / HubSpot-admin / hands-on specialist gigs stay
+# out. "AI LEADERSHIP IS A LANE: Chief AI Officer, Head / VP / Director of AI ... NEVER rejected for
+# seniority" is replaced by the seats she ruled out (Tier 3), the same list fit_gate.seat_out_of_lane
+# vetoes by title upstream. The 15 Dec wording rewrite of WHO SHE IS and criterion 3 ("fix A") was
+# NOT shipped: replayed on 77 of her decisions it scored 47/77, the same as the live prompt.
 from .target_lanes import (  # noqa: E402
     render_fit_for_prompt, render_lane_names_for_prompt, render_lanes_for_prompt)
 
@@ -192,7 +203,7 @@ __LANES__
    "builder". A title from these lanes is a strong fit signal on its own.
    EVERY lane is AI work: a role whose work has no AI, LLM, agent or automation component
    (for example a plain payments product manager, a claims-domain consultant, a copywriter)
-   is NOT in a lane, whatever its title.
+   is NOT in a lane, whatever its title. Training, grading or evaluating an AI model IS AI work.
    CODING DISQUALIFIERS — ONLY these five, and only when the listing states them:
      (i)   a computer-science or engineering degree is REQUIRED (not "or equivalent experience");
      (ii)  a leetcode / HackerRank / live-coding / algorithmic coding test;
@@ -215,12 +226,24 @@ __LANES__
 4. NOT one of these (NON-AI roles, unless stated otherwise):
    pure ML/AI RESEARCH (research scientist or research engineer, model-training research, PhD
    research); machine-learning ENGINEERING focused on training models; quota-carrying sales
-   (account executive, SDR, BDR); recruiting; HR; legal or counsel; finance or accounting;
+   (account executive, SDR, BDR); recruiting; HR; legal or counsel jobs (a lawyer's seat, not an
+   AI-training gig); finance or accounting;
    generic marketing; developer relations or advocacy; data entry, data labeling or annotation
-   gigs; AI-model evaluation, rating, red-teaming, AI-training or AI-tutoring gigs whose core
-   work is grading or teaching a model (Elena dropped that lane); NON-AI executive leadership (VP Sales, CFO, COO, a "Head of" anything with no AI mandate).
-   AI LEADERSHIP IS A LANE: Chief AI Officer, Head / VP / Director of AI, AI Transformation
-   leaders and similar are NEVER rejected for seniority.
+   gigs; AI-model evaluation, rating, red-teaming, AI-training or AI-tutoring gigs that need a
+   coder, a software engineer, a GitHub / HubSpot / CRM admin or any other hands-on tool
+   specialist, or a domain that is not hers. A DOMAIN-EXPERT gig in one of HER domains (law and
+   legal reasoning, executive and business judgement, Russian-English language) IS lane f: never
+   reject it as "non-AI", "legal", "evaluation" or "no implementation" — expert judgement is the
+   work, and a gig that says "no coding" fits her exactly; NON-AI executive leadership (VP Sales, CFO, COO, a "Head of" anything with no AI mandate).
+   SEATS SHE RULED OUT (Elena, 15 Dec 2026): software / AI / ML engineer and developer seats;
+   solutions architect, solutions engineer and forward deployed engineer; Chief AI Officer, CTO,
+   Head / VP / Director of AI; product manager and product owner seats; and hands-on specialist
+   seats whose job IS one tool (an expert n8n / Make / Zapier builder for hire, a HubSpot,
+   Salesforce or GitHub specialist or admin). A role that merely USES tools such as Airtable,
+   Lovable, Make, n8n or Zapier to deliver an outcome is NOT such a seat. Her agents implement
+   the work; she designs, decides, leads and verifies. A
+   strategist, consultant, implementation, adoption, operations or automation LEAD is never
+   rejected for seniority.
    The same holds for the other lanes: GEO / AEO / AI search visibility is NOT generic
    marketing, creative AI production that generates with models is NOT generic video or
    content work, and AI-qualified executive support is NOT generic administration: an

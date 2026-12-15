@@ -18,8 +18,10 @@ import src.search.serpapi_jobs_ingest as door
 
 DAILYREMOTE = "https://dailyremote.com/remote-job/job-32354-ai-solution-architect-brazil-5802670"
 LEVER = "https://jobs.lever.co/ciandt/989a2fd5-f970-4c05-a379-5035cd24ec39"
-COPY_TITLE = "[Job - 32354] AI Solution Architect, Brazil at CI&T"
-ORIGIN_TITLE = "CI&T - [Job - 32354] AI Solution Architect, Colombia"
+# 2026-12-15: the real posting was "AI Solution Architect", a Tier 3 seat that title_on_lane now stops
+# before any paid origin search (Elena's lane decision). The mechanics tested here do not depend on it.
+COPY_TITLE = "[Job - 32354] AI Implementation Lead, Brazil at CI&T"
+ORIGIN_TITLE = "CI&T - [Job - 32354] AI Implementation Lead, Colombia"
 
 
 # ─── what is an origin ───
@@ -54,13 +56,13 @@ def test_the_employers_own_site_is_an_origin():
 # ─── the posting's own title ───
 
 @pytest.mark.parametrize("title, core", [
-    (COPY_TITLE, "[Job - 32354] AI Solution Architect"),           # ", Brazil" and " at CI&T" dropped
+    (COPY_TITLE, "[Job - 32354] AI Implementation Lead"),           # ", Brazil" and " at CI&T" dropped
     ("Senior AI Engineer at KITRUM • Bogota", "Senior AI Engineer"),
     ("AI Automation Specialist @ LanceMart | Remote", "AI Automation Specialist"),
     ("Director, Engineering", "Director, Engineering"),            # the comma part is a role, kept
     ("Product Head of AI", "Product Head of AI"),
     ("Stripe Careers | Solutions Architect, AI", "Solutions Architect"),   # "Company | Role": the role side
-    ("CI&T - [Job - 32354] AI Solution Architect, Colombia", "CI&T - [Job - 32354] AI Solution Architect"),
+    ("CI&T - [Job - 32354] AI Implementation Lead, Colombia", "CI&T - [Job - 32354] AI Implementation Lead"),
 ])
 def test_core_title(title, core):
     assert door._core_title(title) == core
@@ -112,14 +114,14 @@ def boards(monkeypatch):
 
 def test_origin_is_the_same_posting_on_a_board(bd, boards, monkeypatch):
     s = _Search([
-        {"title": "[Job - 32354] AI Solution Architect, Brazil - DailyRemote", "link": DAILYREMOTE},
+        {"title": "[Job - 32354] AI Implementation Lead, Brazil - DailyRemote", "link": DAILYREMOTE},
         {"title": "[Job-00024] Senior AI Architect, Brazil", "link": "https://jobs.lever.co/ciandt/208c24f9"},
         {"title": ORIGIN_TITLE, "link": LEVER},
     ])
     monkeypatch.setattr(door, "_bd_search", s)
     assert door._find_origin(COPY_TITLE, "CI&T") == (LEVER, ORIGIN_TITLE)
     assert len(s.calls) == 1 and boards[1] == []                    # one paid search, no API needed
-    assert "q=32354+AI+Solution+Architect+CI%26T" in s.calls[0]      # the title as words, no brackets; "job" is a stop word
+    assert "q=32354+AI+Implementation+Lead+CI%26T" in s.calls[0]      # the title as words, no brackets; "job" is a stop word
     assert "site%3Alever.co" in s.calls[0]                          # "restricted" to the origin boards
 
 
@@ -133,10 +135,10 @@ def test_the_board_index_leads_to_the_boards_own_api(bd, boards, monkeypatch):
         (ORIGIN_TITLE, LEVER),
     ]
     monkeypatch.setattr(door, "_bd_search", _Search([
-        {"title": "[Job - 32354] AI Solution Architect, Colombia - CI&T", "link": "https://builtin.com/job/job-32354"},
+        {"title": "[Job - 32354] AI Implementation Lead, Colombia - CI&T", "link": "https://builtin.com/job/job-32354"},
         {"title": "Open positions | CI&T", "link": "https://ciandt.com/us/en-us/careers/open-positions"},
         {"title": "CI&T", "link": "https://jobs.lever.co/ciandt"},
-        {"title": "AI Solution Architect, Brazil en CI&T — Colombia", "link": "https://co.linkedin.com/jobs/view/1"},
+        {"title": "AI Implementation Lead, Brazil en CI&T — Colombia", "link": "https://co.linkedin.com/jobs/view/1"},
     ]))
     assert door._find_origin(COPY_TITLE, "CI&T") == (LEVER, ORIGIN_TITLE)
     assert calls[0] == ("lever", "ciandt")                           # the board Google showed, first
@@ -249,7 +251,7 @@ def ingest(monkeypatch, tmp_path, caplog):
             return ("Colombia / Homeoffice. Fluent English (written and spoken) and Spanish. " * 20, False)
         monkeypatch.setattr(door, "_read_full_posting", read)
 
-        def fit(title, location, desc):
+        def fit(title, location, desc, **kw):
             judged.append(desc)
             return True
         monkeypatch.setattr(door, "iron_clad_fit", fit)

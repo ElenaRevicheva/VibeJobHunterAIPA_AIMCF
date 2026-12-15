@@ -422,12 +422,12 @@ JOBS_QUERIES = [
     # of staff, both creative ones, AI product manager, chief AI officer, head of AI) are unchanged.
     'AI implementation lead remote latin america',      # was 'technical account manager AI automation remote latin america'
     'AI automation lead remote latin america startup',
-    'solutions architect AI startup remote latin america',
+    'AI adoption lead remote latin america',  # 2026-12-15 (Elena approved the lanes): engineer search swapped for an Outlook title (was 'solutions architect AI startup ...')
     # 2026-07-30 APPENDED — the AI-automation category (Elena's shipped skill set,
     # $3-6K/mo remote band). Original 5 queries above untouched.
-    'AI automation engineer remote latin america',
+    'AI strategist remote latin america',  # 2026-12-15 (Elena approved the lanes): engineer search swapped for an Outlook title (was 'AI automation engineer ...')
     'AI workflow architect remote latin america',       # was 'AI agent developer remote worldwide'
-    'n8n automation engineer remote latin america',
+    'AI workflow automation specialist remote latin america',  # 2026-12-15 (Elena approved the lanes): engineer search swapped for an Outlook title (was 'n8n automation engineer ...')
     'AI transformation lead remote latin america',      # was 'AI integration engineer remote latin america contract'
     # 2026-08-18 APPENDED — AI chief-of-staff / AI-proficient EA-PA lane
     # (wealthy-principal / family-office roles included). Same supply-gap fix
@@ -441,10 +441,17 @@ JOBS_QUERIES = [
     # 2026-09-16 APPENDED — AI product / consulting / leadership lanes
     # (src/core/target_lanes.py). Every query here is a paid search twice a day, so
     # only the four highest-yield shapes are added; the free sources carry the rest.
-    'AI product manager remote latin america',
-    'chief AI officer remote latin america startup',
+    # 2026-12-15 SWAPPED IN PLACE (Elena's lane decision: Tier 3 seats out) — same 18 queries, same
+    # bill. 'AI product manager', 'chief AI officer' and 'head of AI' searched for seats she now rules
+    # out (her ledger: 0% applied to head of AI / CAIO / CTO, 11% to product managers), and fit_gate
+    # vetoes those titles anyway, so the paid searches would buy only parked jobs. Replaced with a
+    # Tier 1 enablement shape, the fractional-consultant shape and the re-opened domain-expert
+    # trainer gigs (worldwide: those are hired from anywhere). 'fractional CTO' above stays: it found
+    # Empirical and feeds the client-lead door.
+    'AI enablement lead remote latin america',          # was 'AI product manager remote latin america'
+    'fractional AI consultant remote latin america',    # was 'chief AI officer remote latin america startup'
     'AI solutions consultant remote latin america',
-    'head of AI remote latin america startup',
+    'AI trainer domain expert remote worldwide',        # was 'head of AI remote latin america startup'
     # 2026-09-28 APPENDED — creative AI lane (src/core/target_lanes.py): 8 published AI films
     # and a production pipeline were invisible to her own job search. Two paid shapes only;
     # Remotive and Torre carry the rest for free.
@@ -464,9 +471,10 @@ REMOTIVE_QUERIES = [
     'AI agent',
     'AI solutions',
     # 2026-07-30 APPENDED (AI-automation category).
-    'AI automation engineer',
     'workflow automation',
-    'AI integration engineer',
+    # 2026-12-15 (Elena approved the lanes): 'AI automation engineer' and 'AI integration engineer' out.
+    'AI strategist',
+    'AI adoption lead',
     # 2026-10-06 APPENDED — the Professional Outlook titles (Oct 2026, p.7 "Where I fit") that the
     # queries above do not already match ('AI automation' already covers AI Automation Lead). Free
     # searches. NOTE: ingest_once does not call fetch_remotive today (the bot's JobMonitor owns
@@ -889,7 +897,7 @@ def _crm_outcome(status: int, data: dict) -> dict:
 # fit_gate.py is stdlib-free, so on that path we load it directly by file (bypassing the
 # src.core package __init__). In the venv (bot, submit path) the normal import just works.
 try:
-    from src.core.fit_gate import iron_clad_fit, title_on_lane  # noqa: E402,F401
+    from src.core.fit_gate import iron_clad_fit, title_on_lane, seat_out_of_lane  # noqa: E402,F401
 except Exception:
     import importlib.util as _ilu
     from pathlib import Path as _P
@@ -898,6 +906,7 @@ except Exception:
     _spec.loader.exec_module(_fg)  # type: ignore[union-attr]
     iron_clad_fit = _fg.iron_clad_fit  # noqa: F401
     title_on_lane = _fg.title_on_lane  # noqa: F401
+    seat_out_of_lane = _fg.seat_out_of_lane  # noqa: F401
 
 # The same posting reader the LangGraph path uses (nodes.py → enrich_with_state). Optional:
 # without it this door gates on the search snippet, exactly as before.
@@ -1032,7 +1041,14 @@ def ingest_once() -> None:
             if len(desc_full) > _before:
                 desc = desc_full[:800]   # HubSpot keeps the real text, not the snippet
                 log.info(f'  read full posting ({_before} → {len(desc_full)} chars): {title} @ {company}')
-            fit = iron_clad_fit(title, location, desc_full)   # gate on FULL desc (keywords can sit past 800 chars)
+            # 2026-12-15 — a seat Elena ruled out (Tier 3 / hands-on specialist) is parked WITH its reason,
+            # so the deal note says why and no BORDERLINE judge call is spent on it. The client-lead door
+            # below still sees such a job: a company hiring a Head of AI or a fractional CTO is no job for
+            # her, but may need her as a fractional consultant. That door now opens on the gate alone (the
+            # judge would veto the seat), still only for a NEW deal with a company, as before.
+            seat_why = seat_out_of_lane(title)
+            client_fit = bool(seat_why) and iron_clad_fit(title, location, desc_full, seat_check=False)
+            fit = (not seat_why) and iron_clad_fit(title, location, desc_full)   # gate on FULL desc (keywords can sit past 800 chars)
 
             # ── SALARY FLOOR (added 2026-07-30) — REJECT-ONLY ──
             # Park anything that STATES pay below Elena's $3,000/mo floor. A posting
@@ -1054,7 +1070,9 @@ def ingest_once() -> None:
             # of what she then rejected (Addi, Byldd, Avenga…). Now a gate-pass must also
             # clear the rules she taught (src/core/learned_rules.py) and the judge.
             # Both fail OPEN: no rules file / judge unavailable = today's behaviour exactly.
-            veto_note = ''
+            veto_note = f'TITLE VETO: {seat_why} (Elena, 15 Dec 2026)' if seat_why else ''
+            if seat_why:
+                log.info(f'  parked by {veto_note}: {title} @ {company}')
             if fit:
                 try:
                     from src.core.learned_rules import learned_veto
@@ -1164,7 +1182,7 @@ def ingest_once() -> None:
             # still fires exactly as before, with the same urgency rule (now whole-word).
             title_lower = title.lower()
             is_client_signal = _client_intent(title)
-            if is_client_signal and fit and company and crm['kind'] == 'new':
+            if is_client_signal and (fit or client_fit) and company and crm['kind'] == 'new':
                 client_prospects += 1
                 _c_status, _c_answer = push_crm_event({
                     'source':   'serpapi_jobs',

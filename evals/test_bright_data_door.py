@@ -371,7 +371,7 @@ def ingest(monkeypatch, tmp_path, caplog):
 
     def run(jobs, answer=(200, {"ok": True, "hubspot": {"dealId": "1"}}), fit=True):
         monkeypatch.setattr(door, "fetch_google_jobs", lambda q: jobs)
-        monkeypatch.setattr(door, "iron_clad_fit", lambda t, l, d: fit)
+        monkeypatch.setattr(door, "iron_clad_fit", lambda t, l, d, **kw: fit)
 
         def fake_push(payload):
             pushes.append(payload)
@@ -389,9 +389,33 @@ def _job(title, company, url="https://jobs.lever.co/acme/1"):
 
 def test_new_deal_is_i_act_today(ingest):
     run, pushes = ingest
+    text = run([_job("Fractional AI Consultant", "Deuna")])
+    assert "IRON-CLAD FIT + judge OK -> I Act TODAY: Fractional AI Consultant @ Deuna" in text
+    assert [p["pipeline"] for p in pushes] == ["hiring", "client"]   # 'fractional' = client intent too
+
+
+def test_a_ruled_out_seat_is_parked_with_its_reason_and_still_feeds_the_client_door(ingest):
+    # 2026-12-15 (Elena's lane decision): "Head of AI" is a Tier 3 seat — parked, never I Act TODAY, the
+    # deal note says why. The company hiring one may still need her as a fractional consultant, so the
+    # client-lead door opens exactly as before (until 15 Dec this test read "-> I Act TODAY").
+    run, pushes = ingest
     text = run([_job("Product Head of AI", "Deuna")])
-    assert "IRON-CLAD FIT + judge OK -> I Act TODAY: Product Head of AI @ Deuna" in text
-    assert [p["pipeline"] for p in pushes] == ["hiring", "client"]   # 'head of ai' = client intent too
+    assert "I Act TODAY" not in text
+    assert "parked by TITLE VETO: Tier 3 seat (Head of AI) (Elena, 15 Dec 2026): Product Head of AI @ Deuna" in text
+    assert [p["pipeline"] for p in pushes] == ["hiring", "client"]
+    assert pushes[0]["stage"] == "lead_parked"
+    assert "TITLE VETO: Tier 3 seat" in pushes[0]["notes"]
+
+
+def test_a_ruled_out_seat_spends_no_borderline_call(ingest, monkeypatch):
+    run, pushes = ingest
+    asked = []
+    monkeypatch.setattr(door, "_borderline_check", lambda *a, **k: asked.append(a) or (True, "x"))
+    job = _job("Senior Solutions Architect", "Acme")
+    job["description"] = "Remote, LATAM. " + "The full posting as read from the page. " * 20
+    text = run([job])
+    assert asked == [] and "BORDERLINE" not in text
+    assert [p["pipeline"] for p in pushes] == ["hiring"] and pushes[0]["stage"] == "lead_parked"
 
 
 def test_duplicate_is_not_i_act_today(ingest):
@@ -413,11 +437,12 @@ def test_rejected_push_says_so(ingest):
 
 def test_blank_company_is_never_pushed(ingest):
     run, pushes = ingest
-    text = run([_job("Fractional CTO", "", url="https://example.com/p/1"),
-                _job("Fractional CTO", "   ", url="https://example.com/p/2")])
+    text = run([_job("Fractional AI Consultant", "", url="https://example.com/p/1"),
+                _job("Fractional AI Consultant", "   ", url="https://example.com/p/2")])
     assert pushes == []
     assert text.count("skipped: no company") == 2 and "I Act TODAY" not in text
-    assert "IRON-CLAD FIT + judge OK, skipped: no company: Fractional CTO (https://example.com/p/1)" in text
+    assert ("IRON-CLAD FIT + judge OK, skipped: no company: Fractional AI Consultant (https://example.com/p/1)"
+            in text)
 
 
 def test_blank_company_still_gets_the_borderline_alert(ingest, monkeypatch):
@@ -430,13 +455,14 @@ def test_blank_company_still_gets_the_borderline_alert(ingest, monkeypatch):
     alerts = []
     monkeypatch.setattr(door, "_borderline_check", lambda *a, **k: (True, "x"))
     monkeypatch.setattr(door, "_borderline_alert", lambda *a, **k: alerts.append(a))
-    job = _job("Hire Overseas hiring Product Manager in Latin America", "", url="https://www.linkedin.com/jobs/view/1")
+    # 2026-12-15: the title is now an in-lane one; a product manager seat is parked by title (Tier 3).
+    job = _job("Hire Overseas hiring AI Implementation Lead in Latin America", "", url="https://www.linkedin.com/jobs/view/1")
     job["description"] = "Remote, LATAM. " + "The full posting as read from the page, every requirement included. " * 10
     assert len(job["description"]) >= door.BORDERLINE_MIN_POSTING_CHARS
     text = run([job], fit=False)
-    assert len(alerts) == 1 and alerts[0][0] == "Hire Overseas hiring Product Manager in Latin America"
+    assert len(alerts) == 1 and alerts[0][0] == "Hire Overseas hiring AI Implementation Lead in Latin America"
     assert pushes == []
-    assert "parked, skipped: no company: Hire Overseas hiring Product Manager in Latin America" in text
+    assert "parked, skipped: no company: Hire Overseas hiring AI Implementation Lead in Latin America" in text
 
 
 def test_a_200_without_a_deal_id_is_not_i_act_today(ingest):
@@ -483,11 +509,18 @@ def test_a_job_seen_last_run_is_not_new(ingest):
 
 def test_paid_queries_carry_the_outlook_titles_and_keep_the_protected_ones():
     qs = door.JOBS_QUERIES
-    for keep in ("AI chief of staff remote latin america", "AI product manager remote latin america",
-                 "chief AI officer remote latin america startup", "head of AI remote latin america startup",
+    for keep in ("AI chief of staff remote latin america",
                  "creative technologist generative AI remote latin america",
-                 "AI video producer remote latin america"):
+                 "AI video producer remote latin america",
+                 "fractional CTO remote latin america"):        # found Empirical; feeds the client-lead door
         assert keep in qs, keep
+    # 2026-12-15 (Elena's lane decision): no paid search asks for a seat she ruled out (Tier 3).
+    for gone in ("AI product manager", "chief AI officer", "head of AI", "solutions architect",
+                 "AI automation engineer", "n8n automation engineer"):
+        assert not any(q.startswith(gone + " ") for q in qs), gone
+    for tier1 in ("AI adoption lead", "AI strategist", "AI workflow automation specialist",
+                  "AI enablement lead", "fractional AI consultant", "AI trainer domain expert"):
+        assert any(q.startswith(tier1 + " ") for q in qs), tier1
     added = [q for q in qs if q.endswith("remote latin america") and any(
         t in q for t in ("implementation lead", "workflow architect", "agentic workflow designer",
                          "transformation lead", "generative AI product lead", "innovation lead",

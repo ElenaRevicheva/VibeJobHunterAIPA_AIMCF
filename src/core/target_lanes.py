@@ -37,151 +37,120 @@ OUTLOOK_NOT_MY_FIT = ("Roles whose core value is unaided coding, algorithm drill
 
 # Each title is a REAL posting shape. Titles are what the tests push through the
 # gates, so keep them as employers actually write them.
+# 2026-12-15 (Elena's lane decision, her words: "i approve tier 1 and tier 2. plus AI trainer or
+# evaluator gigs - for ex, like micro1 - but only when it does not require to be a manual coder or
+# github or hubspot or any other manual specialist because my agents implement the work").
+# Tier 1 = lanes a-d and g; Tier 2 = e (GEO/AEO) and h (creative), full-time AI strategist sits in b;
+# f is the re-opened domain-expert trainer / evaluator lane. Tier 3 is OUT and has no lane:
+# engineer / developer seats, solutions architect / solutions engineer / forward deployed engineer,
+# head of AI / chief AI officer / CTO / VP, product manager seats. Four lanes that carried those
+# seats were replaced: "AI PRODUCT & PROGRAM MANAGEMENT", "AI SOLUTIONS ARCHITECTURE & CONSULTING",
+# "AI LEADERSHIP & TRANSFORMATION" and "AI-AUGMENTED BUILDER / INTEGRATION" (their history is in git,
+# 882f02d and before). Her ledger (577 decisions, read on Oracle 15 Dec): she applied to 6% of the
+# engineer seats she was shown, 4% of solutions-architect seats, 0% of head-of-AI / CAIO / CTO, and
+# 26-40% of the implementation, automation-specialist, operations and strategist seats kept here.
+# Letters g and h did not move: criterion 4 names "lane g" and old log lines cite "3h".
+# fit_gate.seat_out_of_lane() vetoes the Tier 3 and hands-on-specialist TITLES upstream, so no
+# title below may contain engineer, developer, architect-of-solutions, product manager, head of AI,
+# CTO or VP (evals/test_target_lanes.py pushes every title through that veto).
 LANES = (
     {
-        "name": "AI PRODUCT & PROGRAM MANAGEMENT",
-        # 2026-10-06: "prototyping" added — the Outlook's AI Prototyping Lead is this lane.
-        "work": ("owning AI products, agents or automation platforms end to end — "
-                 "discovery, prototyping, roadmap, specs, shipping and adoption. No hand-coding "
-                 "required."),
+        "name": "AI IMPLEMENTATION, ADOPTION & ENABLEMENT",
+        "work": ("leading how a company puts AI to work — choosing where it pays, rolling AI tools, "
+                 "agents and automations out into real teams and processes, training the people "
+                 "who use them, and measuring the result. She owns the outcome and directs the "
+                 "build; her AI agents do the hands-on implementation."),
         "titles": (
-            "AI Product Manager",
-            "Senior AI Product Manager",
-            "Technical Product Manager, AI",
-            "Product Manager, Generative AI",
-            "Product Manager, AI Automation",
-            "AI Product Owner",
-            "AI Product Lead",
-            "Head of AI Product",
-            "AI Platform Product Manager",
-            "AI Program Manager",
-            "AI Project Manager",
-            "AI Delivery Manager",
+            "AI Implementation Lead",
             "AI Implementation Manager",
-            "AI Product Operations Manager",
-            # 2026-10-06 Professional Outlook p.7 ("AI product & transformation") — titles she
-            # publishes as hers that VJH had never listed.
+            "AI Implementation Specialist",
+            "AI Adoption Lead",
+            "AI Adoption Manager",
+            "AI Enablement Lead",
+            "AI Enablement Manager",
+            "AI Enablement Specialist",
+            "AI Deployment Lead",
+            "AI Deployment Specialist",           # she applied (Firstwork, EMEA & LATAM)
+            "AI Transformation Lead",
+            "AI Transformation Manager",
+            "AI Innovation Lead",
+            # Professional Outlook p.7 ("AI product & transformation"): product LEAD titles she
+            # publishes as hers stay; product MANAGER / OWNER seats are Tier 3.
             "AI Product & Automation Lead",
             "Generative AI Product Lead",
             "AI Prototyping Lead",
         ),
     },
     {
-        "name": "AI SOLUTIONS ARCHITECTURE & CONSULTING",
-        "work": ("designing AI and automation solutions for clients or products, advising "
-                 "what to build, and leading the implementation."),
+        "name": "AI STRATEGY & CONSULTING",
+        "work": ("advising founders and leadership teams what to do with AI and where it pays, "
+                 "turning that into a plan, and leading the plan into delivery — as a fractional "
+                 "consultant or a full-time AI strategist. Seven years as Deputy CEO and Chief "
+                 "Legal Officer is exactly the fit; seniority is never a reason to reject here."),
         "titles": (
-            "AI Solutions Architect",
-            "AI Architect",
+            "AI Strategist",
+            "AI Strategy Lead",
+            "AI Strategy Consultant",
+            "AI Consultant",
             "AI Solutions Consultant",
             "AI Systems Consultant",
-            "AI Consultant",
-            "AI Strategy Consultant",
             "AI Automation Consultant",
-            "AI Implementation Specialist",
-            "AI Integration Architect",
-            "Automation Architect (n8n / Make / Zapier)",
-            "Solutions Engineer, AI Platform",
-            "Technical Solutions Manager",
-            "Technical Account Manager, AI Automation Platform",
-            "AI Customer Engineer",
+            "Applied AI Consultant",              # she applied (Applied AI Senior Consultant)
             "Fractional AI Consultant",
+            "Fractional AI Advisor",
+            "AI Advisor",
+            "AI Deployment Strategist",           # she applied
             "Forward Deployed AI Strategist",
-            # 2026-09-20: added to replace the volume cut from the engineer lane. Each one is
-            # traceable to a role she herself marked positive, not invented to pad the list.
-            "Technical Account Manager",          # Sr. Technical Account Manager @ Zapier
-            "AI Enablement Lead",
-        ),
-    },
-    {
-        "name": "AI LEADERSHIP & TRANSFORMATION",
-        # 2026-10-06: "innovation" added — the Outlook's AI Innovation Lead is this lane.
-        "work": ("setting AI strategy and leading AI adoption, innovation, transformation and "
-                 "teams at startups, scale-ups or as a fractional leader. Seniority is NOT a "
-                 "reason to reject in this lane — seven years as Deputy CEO is exactly the fit."),
-        "titles": (
-            "Chief AI Officer",
-            "Fractional Chief AI Officer",
-            "Head of AI",
-            "VP of AI",
-            "Director of AI",
-            "AI Lead",
-            "Head of AI Automation",
-            "Head of AI Operations",
-            "AI Transformation Lead",
-            "AI Transformation Director",
-            "AI Adoption Lead",
-            "AI Enablement Manager",
-            "AI Strategy Lead",
+            "Forward Deployed Strategist",        # she applied; a strategist, not an engineer seat
             "AI Governance Lead",
-            "Fractional CTO, AI",
-            "Founding AI Lead",
-            "AI Innovation Lead",                 # 2026-10-06 Professional Outlook p.7
+            "Technical Solutions Manager",        # she applied
+            "Technical Account Manager",          # Sr. Technical Account Manager, she applied
+            "Technical Account Manager, AI Automation Platform",
         ),
     },
     {
-        "name": "AI AUTOMATION & OPERATIONS",
-        # 2026-10-06: reworded to the Outlook's "AI operations & implementation" lane — designing
-        # and implementing the workflow is the job, not only running it.
-        "work": ("designing, implementing and running AI workflows, automations and agents with "
-                 "no-code / low-code tools (n8n, Make, Zapier, Clay) and LLMs, and operating AI "
-                 "systems in production."),
+        "name": "AI AUTOMATION & WORKFLOW",
+        "work": ("designing and owning AI workflows, automations and agents end to end — n8n, Make, "
+                 "Zapier, Clay and LLMs — and running them in production. Designing and owning the "
+                 "workflow is the job; she directs AI agents to build it."),
+        "not": ("hands-on specialist seats whose job IS one tool — an expert n8n / Make / Zapier "
+                "builder for hire, a HubSpot, Salesforce or GitHub specialist or admin — and any seat "
+                "titled engineer or developer. A role that uses such tools to deliver an outcome is "
+                "in this lane."),
         "titles": (
-            "AI Automation Specialist",
+            "AI Automation Specialist",           # she applied 3 times (LanceMart and others)
             "AI Automation Manager",
             "AI Automation Lead",
-            "AI Workflow Automation Manager",
+            "AI Automation Architect",
+            "AI Workflow Automation Manager",     # she applied
+            "AI Workflow Automation Specialist",
             "Workflow Automation Specialist",
-            "AI Operations Manager",
-            "AI Operations Specialist",
-            "AI Agent Operations Manager",
-            "AgentOps Lead",
-            "GTM Engineer",
-            "Go-To-Market Engineer, AI Automation",
+            "AI Workflow Architect",
+            "Agentic Workflow Designer",
+            "AI & Business Automation Specialist",  # she applied
             "Conversational AI Designer",
             "Chatbot Designer",
             "AI Process Improvement Lead",
-            "AI Process Engineer",        # 2026-09-28: she applied (CivicPlus); the judge called it off-lane
-            # 2026-09-20: same replacement intake, same rule — each traceable to a positive.
-            "Business Operations Lead, AI",       # Business Ops & Growth Lead @ Niuro
             "AI Solutions Specialist",
-            # 2026-10-06 Professional Outlook p.7 ("AI operations & implementation") — titles she
-            # publishes as hers that VJH had never listed.
-            "AI Operations Lead",
-            "AI Implementation Lead",
-            "AI Workflow Architect",
-            "AI Systems Operator",
-            "Agentic Workflow Designer",
         ),
     },
     {
-        "name": "AI-AUGMENTED BUILDER / INTEGRATION",
-        # 2026-09-20: the generic engineer titles are GONE, on her instruction and on her own
-        # labelling data. They were 62% of the ACT-TODAY queue (22 of 35) but 58% of her
-        # rejections (7 of 12) and only 17% of her positives (2 of 12). Her recorded reasons are
-        # all the same shape: "5-8 years of experience, strong Python and backend skills",
-        # "4+ years as an AI Engineer ... MLOps", "8+ years", "Senior-level backend software
-        # development, Node.js, TypeScript, AWS, CI/CD".
-        #
-        # What survives is the integration/deployment half of the lane — the roles where the job
-        # is wiring AI into someone's business, not writing their backend by hand. fit_gate has a
-        # matching TITLE veto, because the search path often sees only a short snippet with the
-        # years requirement missing, and a title veto holds when the description is unreadable.
-        "work": ("designing, shipping and operating AI products, agents and integrations by "
-                 "directing AI coding tools — the deployment and integration half of the work, "
-                 "not building someone's backend by hand."),
+        "name": "AI OPERATIONS",
+        "work": ("running AI operations at a small AI-first company — owning the AI systems in "
+                 "production, the processes around them and the people who use them, and reporting "
+                 "what they deliver."),
         "titles": (
-            "AI Automation Engineer",
-            "AI Solutions Engineer",
-            "AI Integration Engineer",
-            "Forward Deployed Engineer",
-            "Forward-Deployed AI Engineer",
-            "AI Builder",
+            "AI Operations Lead",
+            "AI Operations Manager",
+            "AI Operations Specialist",
+            "AI Operations & Growth Lead",        # she applied
+            "AI Agent Operations Manager",
+            "AgentOps Lead",
+            "AI Systems Operator",
+            "Business Operations Lead, AI",       # Business Ops & Growth Lead @ Niuro
+            "Head of AI Operations",
+            "Head of AI Automation",
         ),
-        "not": ("generic software-engineering roles wearing an AI label — AI Engineer, Applied / "
-                "Senior AI Engineer, Machine Learning Engineer, Founding Engineer, or anything "
-                "demanding years of hand-written backend code, a CS degree or a language stack. "
-                "She directs AI coding tools; she is not a hand-coding backend engineer."),
     },
     {
         "name": "GEO / AEO / AI SEARCH VISIBILITY",
@@ -204,6 +173,32 @@ LANES = (
         ),
     },
     {
+        # 2026-12-15: RE-OPENED (Elena, her words above). corrects: "Elena dropped the expert-AI-
+        # evaluation lane (6 Oct 2026)" — was dropped, now re-opened for DOMAIN-EXPERT gigs only,
+        # because of her 15 Dec decision. Her micro1 record matches: she turned down "GitHub
+        # Specialist", "HubSpot Specialist" and "AI Software Engineering Domain Expert", and is in
+        # the pipeline for "Russian Bilingual Expert".
+        "name": "AI TRAINING & EVALUATION — DOMAIN EXPERT (contract)",
+        "work": ("teaching and grading AI models as a DOMAIN expert, usually as an hourly contract: "
+                 "law and legal reasoning (she was Deputy CEO and Chief Legal Officer), executive "
+                 "and business judgement, and Russian-English language work. The work is expert "
+                 "judgement written in plain language, and teaching or grading an AI model IS AI "
+                 "work; no coding is needed or wanted."),
+        "not": ("coding, software-engineering, GitHub, HubSpot-admin or other hands-on specialist "
+                "gigs; gigs in a domain that is not hers (mathematics, medicine, science); plain data "
+                "labelling or image / video annotation. Her agents implement; she is the domain "
+                "expert."),
+        "titles": (
+            "AI Trainer, Legal Domain Expert",
+            "Legal AI Evaluator",
+            "AI Tutor, Law",
+            "AI Trainer, Business & Executive Strategy",
+            "AI Evaluator, Business Domain Expert",
+            "Russian Language AI Trainer",
+            "Russian-English AI Evaluator",
+        ),
+    },
+    {
         "name": "AI-QUALIFIED EXECUTIVE SUPPORT",
         # 2026-10-06: the last sentence is new. Elena kept this lane on 6 Oct, yet the judge
         # still vetoed it as "4. This role is primarily administrative" — even for
@@ -220,6 +215,7 @@ LANES = (
         "titles": (
             "AI Chief of Staff",
             "Chief of Staff, AI",
+            "Chief of Staff to the CEO, AI",      # 2026-12-15: she applied (LatAm, Tech/Telecom)
             "AI Executive Assistant",
             "AI-Proficient Executive Assistant",
             "AI-Forward Executive Assistant to the CEO",
@@ -228,10 +224,6 @@ LANES = (
             "Executive Operations Manager, AI",
         ),
     },
-    # 2026-10-06 (Elena): the "EXPERT AI EVALUATION & TRAINING (contract)" lane is DROPPED. It
-    # is not in her Professional Outlook, and the judge must not approve those gigs as hers. Its
-    # gate keywords (job_gate / fit_gate) were left alone on purpose: the gates are the RECALL
-    # layer, and the judge, which renders this list, is where an off-lane job is now vetoed.
     {
         # 2026-09-28 (Elena: "Make step 2"). Her creative work was invisible to her own job search:
         # not one creative word in any lane, so VJH never searched for it and the judge would have
@@ -242,6 +234,7 @@ LANES = (
         # Added LAST so the letters the judge cites for the other lanes do not shift.
         # 2026-10-06: dropping the evaluation lane moved this one from 3i to 3h. Nothing in the
         # code parses lane letters (grepped); only old log lines say "3i".
+        # 2026-12-15: still 3h (Tier 2). "Creative AI Engineer" left: an engineer seat is Tier 3.
         "name": "CREATIVE AI & GENERATIVE MEDIA SYSTEMS",
         "work": ("designing and running generative image, video and audio production end to end — "
                  "concept and narrative, directing the models, and building the pipeline that takes "
@@ -255,7 +248,6 @@ LANES = (
             "Generative AI Producer",
             "AI Video Producer",
             "AI Filmmaker",
-            "Creative AI Engineer",
             "Generative AI Creative Lead",
             "AI Creative Technology Lead",
             "GenAI Production Lead",
@@ -266,6 +258,7 @@ LANES = (
             # publishes them. The comma form above stays: employers write both.
             "Creative Technologist — GenAI",
             "Creative AI Pipeline Builder",
+            "GenAI Creator for Agentic Creative Workflows",  # 2026-12-15: she applied
         ),
     },
 )
