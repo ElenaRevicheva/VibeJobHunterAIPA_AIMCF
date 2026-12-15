@@ -185,6 +185,22 @@ def test_torre_keywords_follow_the_lane_decision():
     assert len(kws) == len(set(kws))
 
 
+@pytest.fixture
+def torre_on(monkeypatch):
+    """The Torre tests below exercise the door as it works when switched on (TORRE_SEARCH=on)."""
+    monkeypatch.setenv("TORRE_SEARCH", "on")
+
+
+def test_torre_is_silent_by_default(monitor, fake_http, monkeypatch):
+    # 2026-12-15 (Elena): Torre refuses automatic search since 2 Oct — do not knock, do not wipe.
+    monkeypatch.delenv("TORRE_SEARCH", raising=False)
+    set_handler, calls, _ = fake_http
+    set_handler(lambda method, url, kw: (400, TORRE_400))
+    assert _run(monitor._search_torre()) == []
+    assert not calls
+
+
+@pytest.mark.usefixtures("torre_on")
 def test_torre_refusals_print_red_and_stop_early(monitor, fake_http, caplog):
     set_handler, calls, _ = fake_http
     set_handler(lambda method, url, kw: (400, TORRE_400))
@@ -203,6 +219,7 @@ def test_torre_refusals_print_red_and_stop_early(monitor, fake_http, caplog):
     assert monitor._source_health["torre"]["failed"] == 3
 
 
+@pytest.mark.usefixtures("torre_on")
 def test_torre_exceptions_are_counted_not_swallowed(monitor, fake_http, caplog):
     set_handler, calls, _ = fake_http
 
@@ -218,6 +235,7 @@ def test_torre_exceptions_are_counted_not_swallowed(monitor, fake_http, caplog):
                for m in _messages(caplog, logging.WARNING))
 
 
+@pytest.mark.usefixtures("torre_on")
 def test_torre_success_still_parses_remote_and_latam(monitor, fake_http, caplog):
     set_handler, calls, _ = fake_http
     opp = {"id": "ZW53kGkd", "slug": "acme-ai-ops", "objective": "AI Operations Lead",

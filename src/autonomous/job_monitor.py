@@ -12,6 +12,7 @@ This is a PRECISION CAREER WEAPON, not a volume play.
 import asyncio
 import hashlib
 import json
+import os
 from datetime import datetime, timezone, timedelta
 from pathlib import Path
 from typing import List, Dict, Set, Any, Optional
@@ -741,6 +742,8 @@ class JobMonitor:
                    # automation / AI integration / forward deployed engineer); Outlook titles in.
                    "n8n", "make.com", "Zapier", "workflow automation",
                    "AI implementation", "AI strategist", "AI enablement", "workflow automation specialist",
+                   # 2026-12-15 lanes v2: "AI automation engineer" back — her two interviews came from that title.
+                   "AI automation engineer",
                    # 2026-08-18: AI chief-of-staff / AI-proficient EA-PA lane — same
                    # supply-gap fix as Torre (job_gate.py / fit_gate.py already carve
                    # these titles through; they were never being SEARCHED for here).
@@ -1508,6 +1511,7 @@ class JobMonitor:
         # 2026-12-15 (Elena approved the lanes): "ai engineer", "machine learning", "python developer",
         # "automation engineer", "react developer" out: engineer seats she rejects.
         "ai strategist", "ai workflow automation specialist",
+        "ai automation engineer",   # 2026-12-15 lanes v2: back — her two interviews came from this title
         "ai automation", "ai agents", "workflow automation", "n8n", "zapier",
         "prompt engineering", "ai integration", "no-code",
         "ai consultant", "ai strategy", "fractional ai",
@@ -1579,6 +1583,13 @@ class JobMonitor:
         Explicitly designed for remote work and LATAM talent.
         Uses Torre's public opportunity search API.
         """
+        # 2026-12-15 (Elena: "Torre does not work automatically anymore … do not wipe it, just make it silent, do not
+        # knock this door"). Torre has refused every automatic search since 2 Oct (HTTP 400 "Invalid request", 0 jobs
+        # every cycle, Oracle log 15 Dec 17:51 UTC); she uses Torre by hand. The code below is kept whole: set
+        # TORRE_SEARCH=on in .env to knock again.
+        if os.getenv("TORRE_SEARCH", "off").strip().lower() not in ("on", "1", "true", "yes"):
+            logger.info("   Torre.ai: silent (refuses automatic search since 2 Oct; Elena uses it by hand). TORRE_SEARCH=on to retry")
+            return []
         logger.info("🔍 Checking Torre.ai (LATAM)...")
         jobs = []
         seen = set()

@@ -12,6 +12,7 @@ Deterministic: no network, no LLM calls.
 """
 
 import importlib.util
+import re
 import inspect
 from pathlib import Path
 
@@ -323,6 +324,33 @@ def test_sources_search_for_new_lanes(rel):
     text = (ROOT / rel).read_text(encoding="utf-8").lower()
     assert "ai transformation" in text
     assert "chief of staff" in text
+
+
+# 2026-12-15 (lanes v2): the searches and the judge must agree. Lanes v1 took "AI automation engineer" out of every
+# search the same morning lanes v2 made it her lane c title, so the judge approved a title nobody searched for.
+@pytest.mark.parametrize("rel", ["src/autonomous/job_monitor.py",
+                                 "src/search/serpapi_jobs_ingest.py"])
+def test_her_interview_title_is_searched(rel):
+    text = (ROOT / rel).read_text(encoding="utf-8").lower()
+    assert "'ai automation engineer" in text or '"ai automation engineer"' in text
+
+
+def test_paid_searches_never_buy_parked_seats():
+    from src.core.fit_gate import seat_out_of_lane
+    from src.search import serpapi_jobs_ingest as ingest
+    for q in ingest.JOBS_QUERIES:
+        title = re.split(r"\s+remote\b", q, flags=re.I)[0]
+        # A parked seat that feeds the client-lead door (a company hiring a fractional CTO may need her as a
+        # consultant) is searched on purpose; any other parked seat would be a paid search for nothing.
+        assert not seat_out_of_lane(title) or ingest._client_intent(title), \
+            f"paid query {q!r} searches for a seat fit_gate parks and no door uses"
+
+
+def test_her_interview_title_passes_every_gate():
+    from src.core.fit_gate import seat_out_of_lane
+    assert "AI Automation Engineer" in TITLES
+    assert not seat_out_of_lane("AI Automation Engineer")
+    assert title_on_lane("AI Automation Engineer")
 
 
 def _load_feedback_sync():

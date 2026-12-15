@@ -427,7 +427,11 @@ JOBS_QUERIES = [
     # $3-6K/mo remote band). Original 5 queries above untouched.
     'AI strategist remote latin america',  # 2026-12-15 (Elena approved the lanes): engineer search swapped for an Outlook title (was 'AI automation engineer ...')
     'AI workflow architect remote latin america',       # was 'AI agent developer remote worldwide'
-    'AI workflow automation specialist remote latin america',  # 2026-12-15 (Elena approved the lanes): engineer search swapped for an Outlook title (was 'n8n automation engineer ...')
+    # 2026-12-15 (lanes v2) corrects lanes v1 of the same day: 'AI automation engineer' was swapped out here while
+    # lanes v2 made "AI Automation Engineer" her lane c title (her ONLY two interviews came from it), so the judge
+    # approved a title the paid search no longer asked for. Back in place of v1's 'AI workflow automation
+    # specialist' (the 'AI automation specialist' query above already finds that shape): same 18 queries, same bill.
+    'AI automation engineer remote latin america',
     'AI transformation lead remote latin america',      # was 'AI integration engineer remote latin america contract'
     # 2026-08-18 APPENDED — AI chief-of-staff / AI-proficient EA-PA lane
     # (wealthy-principal / family-office roles included). Same supply-gap fix
@@ -472,7 +476,9 @@ REMOTIVE_QUERIES = [
     'AI solutions',
     # 2026-07-30 APPENDED (AI-automation category).
     'workflow automation',
-    # 2026-12-15 (Elena approved the lanes): 'AI automation engineer' and 'AI integration engineer' out.
+    # 2026-12-15 (Elena approved the lanes): 'AI integration engineer' out. 'AI automation engineer' is back (lanes v2:
+    # her two interviews came from that title).
+    'AI automation engineer',
     'AI strategist',
     'AI adoption lead',
     # 2026-10-06 APPENDED — the Professional Outlook titles (Oct 2026, p.7 "Where I fit") that the

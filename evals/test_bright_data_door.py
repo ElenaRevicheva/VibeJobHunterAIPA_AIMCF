@@ -515,10 +515,12 @@ def test_paid_queries_carry_the_outlook_titles_and_keep_the_protected_ones():
                  "fractional CTO remote latin america"):        # found Empirical; feeds the client-lead door
         assert keep in qs, keep
     # 2026-12-15 (Elena's lane decision): no paid search asks for a seat she ruled out (Tier 3).
+    # corrects (lanes v2, same day): "AI automation engineer" was listed here as gone — was a Tier 3 engineer seat,
+    # now her lane c title (her only two interviews came from it), so the paid search asks for it again.
     for gone in ("AI product manager", "chief AI officer", "head of AI", "solutions architect",
-                 "AI automation engineer", "n8n automation engineer"):
+                 "n8n automation engineer"):
         assert not any(q.startswith(gone + " ") for q in qs), gone
-    for tier1 in ("AI adoption lead", "AI strategist", "AI workflow automation specialist",
+    for tier1 in ("AI adoption lead", "AI strategist", "AI automation engineer",
                   "AI enablement lead", "fractional AI consultant", "AI trainer domain expert"):
         assert any(q.startswith(tier1 + " ") for q in qs), tier1
     added = [q for q in qs if q.endswith("remote latin america") and any(
