@@ -124,3 +124,30 @@ def test_default_mode_leaves_the_prompt_untouched(monkeypatch):
     monkeypatch.setattr(dm, "similar_block", lambda *a, **k: pytest.fail("RAG ran in recent mode"))
     llm_judge.judge_fit("AI Lead", "Co", "Remote", "desc")
     assert "HER OWN VERDICTS" not in seen["p"]
+
+
+# 2026-12-15 — Elena: four autumn applications that demand strong Python / TypeScript "do NOT reflect her
+# actual skills". They stay in the ledger (never deleted) but stop teaching "apply".
+def test_old_taste_application_stops_teaching_apply_but_stays_in_ledger(world, tmp_path, monkeypatch):
+    import json as _json
+    db, ledger = world
+    taste = tmp_path / "taste_before_lanes.json"
+    taste.write_text(_json.dumps({"titles": ["AI Automation Engineer @ Contractor Pros"]}), encoding="utf-8")
+    monkeypatch.setattr(dm, "OLD_TASTE", taste)
+    dm.index_decisions(ledger, db_path=db, embed=fake_embed)
+    hits = dm.similar_decisions("AI Automation Engineer", "Other", "Remote", "AI automation workflows",
+                                ledger=ledger, db_path=db, embed=fake_embed, min_sim=0.0)
+    titles = [h["title"] for h in hits]
+    assert "AI Automation Engineer @ Contractor Pros" not in titles      # no longer an "applied" lesson
+    assert "AI Automation Engineer @ Manukora" in titles                 # her interview still teaches
+    assert "2" in ledger                                                 # never deleted
+
+
+def test_missing_old_taste_file_changes_nothing(world, tmp_path, monkeypatch):
+    db, ledger = world
+    monkeypatch.setattr(dm, "OLD_TASTE", tmp_path / "absent.json")
+    assert dm.old_taste_titles() == frozenset()
+    dm.index_decisions(ledger, db_path=db, embed=fake_embed)
+    hits = dm.similar_decisions("AI Automation Engineer", "Other", "Remote", "AI automation workflows",
+                                ledger=ledger, db_path=db, embed=fake_embed, min_sim=0.0)
+    assert "AI Automation Engineer @ Contractor Pros" in [h["title"] for h in hits]

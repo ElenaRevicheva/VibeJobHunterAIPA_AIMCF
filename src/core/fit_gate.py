@@ -125,8 +125,30 @@ def location_allows_home(location: str) -> bool:
 # Tier 1), "Forward Deployed Strategist" (she applied; not an engineer seat), "Product Lead" titles
 # her Professional Outlook publishes as hers ("Generative AI Product Lead") — only product MANAGER
 # and OWNER seats are out — and "Chief of Staff" (not a chief officer).
+# 2026-12-15 (same day, corrected): the first version parked EVERY "engineer" / "developer" title.
+# corrects: "engineer/developer seats are parked by title" — was the 15:21 UTC deploy, now only
+# STACK-named engineer / developer seats are, because her only two interviews ever came from
+# "AI Automation Engineer" postings (both on Get on Board: a practical brief stage in August and an
+# interview offered in August) and she applied to an "AI Process Engineer" posting.
+# source: review page note claude-best-job-board-20261214-1505, relayed by the review session 15 Dec.
+# Her rule: judge what the posting ASKS (years of software engineering or strong Python/TypeScript
+# stated = out; building with AI tools / no-code = in), never the word "engineer" in the title. So
+# "AI Automation Engineer", "AI Process Engineer", "AI Engineer", "GTM Engineer" go to the judge
+# (criterion 3 (iv) reads the posting); only titles her ledger rejects almost always are parked here:
+# stack-named and founding engineer / developer seats, solutions architect / engineer and FDE, head of AI / CAIO /
+# CTO / VP, product manager. Measured on her 577 decisions (15 Dec): 39 of 43 applications still reach
+# her (the 4 parked: 2 product manager, 1 software engineer, 1 forward deployed engineer), 184 of 397
+# rejections stopped by title alone.
+_STACK = (r"software|backend|back-end|back end|frontend|front-end|front end|full[- ]?stack|"
+          r"ml|machine learning|deep learning|data|devops|dev ops|site reliability|sre|platform|"
+          r"security|infrastructure|cloud|network|mobile|ios|android|web|python|java|javascript|"
+          r"typescript|react|node(?:\.js)?|golang|rust|ruby|php|\.net|c\+\+|embedded|firmware|"
+          r"hardware|qa|test|research|computer vision|nlp|blockchain|solidity|game|database")
 _TIER3_TITLE = re.compile(
-    r"\b(engineers?|developers?|programmers?|swe|sde)\b|"
+    r"\b(" + _STACK + r")\s+(engineers?|developers?|programmers?)\b|"
+    r"\b(mle|swe|sde|programmers?)\b|\bmember of (the )?technical staff\b|"
+    r"\bfounding (software |full[- ]?stack |ai |ml )?engineers?\b|"  # 0 applied / 36 rejected
+    r"\bforward[- ]deployed (software )?engineers?\b|\bfde\b|\bsales engineers?\b|"
     r"\b(solutions?|software|cloud|data|technical|enterprise|ai|ml|llm|genai|agents?|agentic|"
     r"platform|systems?|infrastructure|integration|presales|pre-sales)\s+architect(ure)?\b|"
     r"\barchitect\s*[,/(-]\s*ai\b|"
@@ -151,8 +173,10 @@ _HANDS_ON_TOOL = (r"github|gitlab|hubspot|salesforce|highlevel|\bghl\b|n8n|make\
                   r"monday\.com|servicenow|netsuite|airtable|clickup|bubble|webflow|shopify|"
                   r"wordpress|power ?automate|uipath")
 _HANDS_ON_SPECIALIST = re.compile(
+    # 2026-12-15 corrected: builder / implementer / engineer / architect / consultant left the noun
+    # list — "n8n Automation Engineer" is judged on the posting, like her two interview postings.
     r"(" + _HANDS_ON_TOOL + r")[^,|;]{0,40}?\b(specialist|expert|admin|administrator|developer|"
-    r"builder|technician|implementer|engineer|architect|consultant)s?\b|"
+    r"technician)s?\b|"
     # Coding and machine-learning trainer / evaluator gigs: she trains models as a DOMAIN expert
     # (law, executive work, Russian-English), never as a coder. "Machine Learning Trainer" and
     # "AI Software Engineering Domain Expert" are her own micro1 / ledger rejections.

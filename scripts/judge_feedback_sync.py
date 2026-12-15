@@ -840,8 +840,13 @@ _LESSON_KINDS = (
     # 2026-09-28: the label is what the judge READS. "Hand-coding ... required" made it reject the
     # AI Automation / Applied AI roles she applied to as "hands-on coding, not her expertise" —
     # her words were "manual coding required" and "standard CS": coding with AI switched off.
-    ("coding", "Manual coding WITHOUT AI, a required CS degree, or a standard software-engineering "
-               "seat (coding THROUGH her AI environment is her work — never this lesson)",
+    # 2026-12-15 (Elena: "my agents implement the work"): corrects "coding THROUGH her AI environment is
+    # her work" — was read as "a hands-on coding job is hers"; now names the coding seat by what the
+    # posting demands, and says what is NOT this lesson (her two interviews asked for GitHub and JSON).
+    ("coding", "A hands-on coding seat: years of professional software engineering, strong Python or "
+               "TypeScript as a must, a required CS degree, or manual coding without AI (building with "
+               "AI tools, agents and no-code, versioning in GitHub or wiring APIs is her work — never "
+               "this lesson)",
      r"coding|coder|experienced engineering|backend|back-end|\bcs\b|computer science|degree|"
      r"standard cs|software engineer|python engineer|developer"),
     ("tool", "Centred on a tool or specialty she does not have",
@@ -1039,22 +1044,35 @@ def _write_learning_metrics(weeks: list, rules: dict) -> None:
         print(f"  learning_metrics not written ({str(e)[:80]})")
 
 
+def _old_taste() -> frozenset:
+    """2026-12-15: applications she disowned (src/core/decision_memory.py, one source). Never deleted."""
+    try:
+        sys.path.insert(0, str(REPO))
+        from src.core.decision_memory import old_taste_titles
+        return old_taste_titles()
+    except Exception:
+        return frozenset()
+
+
 def _pick_examples(ledger: dict) -> tuple:
     """The 12 + 12 most recent examples, as before — but a rejection WITH her reason is
-    preferred over one without (5 reason-less Jerry.ai deals used to take 5 of the 12 slots)."""
+    preferred over one without (5 reason-less Jerry.ai deals used to take 5 of the 12 slots).
+    2026-12-15: an application on her old-taste list is never an "applied" example."""
+    old = _old_taste()
     rows = sorted(ledger.values(), key=lambda e: e.get("modified", ""), reverse=True)
     positives, negatives, seen = [], [], set()
     for e in rows:                                   # her own applications first
         if len(positives) >= MAX_EXAMPLES:
             break
         if e["stage"] == MANUAL_APPLY_STAGE and e.get("applied") and _is_usable_title(e["title"], positive=True) \
-                and e["title"].lower() not in seen:
+                and e["title"].lower() not in seen and e["title"].strip().lower() not in old:
             positives.append(e["title"])
             seen.add(e["title"].lower())
     for e in rows:
         if len(positives) >= MAX_EXAMPLES:
             break
-        if e["stage"] in POSITIVE_STAGES and _is_usable_title(e["title"], positive=True) and e["title"].lower() not in seen:
+        if e["stage"] in POSITIVE_STAGES and _is_usable_title(e["title"], positive=True) and e["title"].lower() not in seen \
+                and e["title"].strip().lower() not in old:
             positives.append(e["title"])
             seen.add(e["title"].lower())
     for want_reason in (True, False):

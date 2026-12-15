@@ -950,27 +950,47 @@ class JobMatcher:
             # Elena dropped the evaluation lane on 6 Oct it still paid +20 for it and never named
             # creative AI — the scorer and the judge disagreeing, the drift this block exists to
             # prevent. The names are now rendered from target_lanes too, same letters as the judge.
-            from ..core.target_lanes import render_lane_names_for_prompt, render_lanes_for_prompt
+            # 2026-12-15 (Elena: "make these components serve my goals of being hired/contracted with
+            # my actual skills"): this prompt still paid +25 Founding Engineer / +20 AI/ML Product
+            # Engineer and called AI leadership a lane. A deep-analysis score under 50 caps the job at
+            # 54, below the LangGraph discard line of 55, so it never reached the judge: production log,
+            # "Retail Operations AI Training Specialist — Model Evaluation (Contract)" scored 54. Now it
+            # scores her Outlook skills and lanes, counts contract and hourly work equally, judges an
+            # hourly rate as a rate, and names the seats she ruled out. corrects: "AI leadership (Chief AI
+            # Officer, Head / VP / Director of AI) IS a lane" — was true until 15 Dec, now ruled out.
+            from ..core.target_lanes import (render_coding_rule_for_prompt, render_lane_names_for_prompt,
+                                             render_lanes_for_prompt)
             lanes_text = render_lanes_for_prompt(indent="  ")
+            coding_rule = render_coding_rule_for_prompt(indent="     ")   # the judge's own (iv) text
             lane_names = render_lane_names_for_prompt()
 
             prompt = f"""Analyze this job posting against Elena's profile. Return a JSON score and reasons.
 
 ELENA'S PROFILE:
-- AI-augmented operator, product lead and solutions architect: twelve live AI systems designed,
-  shipped and run solo for eighteen months (agents, automation pipelines, CRM automation, a
+- AI-augmented operator and implementation lead: twelve live AI systems designed, shipped and
+  run as the named owner for eighteen months (agents, automation pipelines, CRM automation, a
   public AI-visibility API)
 - Seven years as Deputy CEO & Chief Legal Officer — board-level digital transformation
-- Builds by directing AI coding tools (Claude Code, Cursor, GPT) across Python, TypeScript,
-  LLMs, RAG, agents and n8n / Make / Zapier. Does NOT hand-write code without AI tools and does
-  not take leetcode or live-coding screens
-- Based in Panama (LATAM, UTC-5); needs FULLY REMOTE, LATAM-open, >= $3,000 USD/month
+- Her skills (Professional Outlook): framing an unclear problem and its metric; mapping
+  workflows; choosing AI vs rule vs human approval; directing AI agents as the named owner;
+  judging quality; operating and fixing silent failures; CRM / pipeline operations; AI-search
+  visibility (GEO); creative AI film production; executive and legal work
+- She runs Make.com, n8n and Zapier automations in production HERSELF, wires APIs, webhooks
+  and JSON, integrates LLM APIs, and versions her work in PUBLIC GitHub repositories. Her AI
+  agents (Claude Code, Cursor) write the code inside them; she directs, reviews and owns it.
+  Her only two interviews were "AI Automation Engineer" postings: building and running
+  automations with these tools IS her work
+- Based in Panama (LATAM, UTC-5); needs FULLY REMOTE, LATAM-open, >= $3,000 USD/month or
+  >= $18.75 USD/hour. Full-time, contract, fractional and hourly work count EQUALLY
 
 ELENA'S TARGET LANES (the same list the LLM judge uses):
 {lanes_text}
   NOT a fit: pure ML/AI research, ML engineering focused on training models, quota-carrying
-  sales, recruiting, HR, legal, finance, generic marketing, devrel, data entry or labeling, and
-  NON-AI executive leadership. AI leadership (Chief AI Officer, Head / VP / Director of AI) IS a lane.
+  sales, recruiting, HR, a lawyer's seat, finance, generic marketing, devrel, data entry or
+  labeling with no domain expertise, and NON-AI executive leadership. A DOMAIN-EXPERT AI
+  training / evaluation gig in law, executive or business judgement, or Russian-English IS a lane.
+  The seats she ruled out on 15 Dec 2026 are removed by title BEFORE this step (fit_gate), so
+  every title you see here is one she may want: judge what the posting ASKS, never the title.
 
 JOB:
 Title: {title}
@@ -985,23 +1005,24 @@ SCORING CRITERIA (start at 60 for AI roles, adjust):
 BASE: 60 (for AI/ML roles) or 50 (for other engineering)
 
 POSITIVE (add points):
-+25: Founding Engineer / First Engineer / 0-1 role
-+20: AI/ML Product Engineer role
 +20: Squarely in ANY ONE of her target lanes above —
      {lane_names}.
      All are equal; none is a side quest.
++15: The work uses her skills above (implementation, adoption, automation design, operations,
+     consulting, quality judgement, GEO, creative AI, executive work) — full-time, contract,
+     fractional or hourly alike
++15: Domain-expert AI training / evaluation in law, executive / business, or Russian-English
 +10: Fully remote AND open to LATAM / worldwide (she can actually hold the job)
-+10: States pay at or above $3,000 USD/month
-+15: YC / Seed / Series A startup
-+15: AI leadership, AI product or AI consulting role at a startup or scale-up
-+10: Equity mentioned
-+10: Small team (under 50 people)
++10: States pay at or above $3,000 USD/month, or an hourly rate at or above $18.75 (judge the
+     RATE, never rate x part-time hours)
++10: Startup or small team (under 50 people)
 +10: High autonomy / ownership emphasized
 +5: Remote-friendly
-+5: Web3 + AI combo
 
 NEGATIVE (subtract points - BE CONSERVATIVE):
--25: Requires a CS degree, a leetcode / live-coding test, or is mainly hand-writing code
+-25: Core requirement is hand-written code: years of professional software engineering, strong /
+     expert Python or TypeScript as a must, a required CS degree, or a leetcode / live-coding test.
+{coding_rule}
 (Never subtract for "N+ years of experience" in general, management, product or AI work —
  her seven executive years plus AI building meet it. Only years of hand-coding count against.)
 -10: Big corp (Google, Meta, Microsoft, Amazon, Databricks) - they still pay well!
@@ -1010,9 +1031,10 @@ NEGATIVE (subtract points - BE CONSERVATIVE):
 -10: Maintenance-focused role
 -5: Large engineering team (100+ engineers)
 
-IMPORTANT: Be generous with AI product, solutions, consulting, automation and AI-leadership
-roles at startups — seven years in the C-suite plus twelve live AI systems fit them well.
-Do not reward a title for containing "Staff", "Principal" or "Engineer" on its own.
+IMPORTANT: Be generous with AI implementation, adoption, automation, operations, consulting and
+strategy roles, domain-expert AI training gigs and AI-qualified executive support — full-time,
+contract, fractional or hourly — seven years in the C-suite plus twelve live AI systems fit them.
+Do not reward a title for containing "Founding", "Staff", "Principal" or "Engineer" on its own.
 
 Return ONLY valid JSON (no markdown):
 {{"score": <0-100>, "reasons": ["reason1", "reason2", "reason3"], "recommendation": "apply|maybe|skip", "fit_summary": "one sentence"}}"""

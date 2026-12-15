@@ -93,12 +93,34 @@ def _cos(a: list, b: list) -> float:
     return dot / (na * nb) if na and nb else 0.0
 
 
+# ── taste she disowned (2026-12-15) ──────────────────────────────────────────
+# Elena, 15 Dec 2026: four autumn applications whose postings demand strong Python / TypeScript "do NOT
+# reflect her actual skills" (her agents write the code). They stay in the ledger untouched — never
+# deleted — and are listed by ledger title in a PRIVATE data file on Oracle (not in this public repo:
+# no employer is named here). An application on that list never teaches "apply": not to this memory,
+# not to the judge's few-shot examples, not to the learner. Missing or unreadable file = no list.
+OLD_TASTE = REPO / "autonomous_data" / "taste_before_lanes.json"
+
+
+def old_taste_titles(path=None) -> frozenset:
+    try:
+        data = json.loads(Path(path or OLD_TASTE).read_text(encoding="utf-8"))
+        return frozenset((t or "").strip().lower() for t in data.get("titles", []))
+    except Exception:
+        return frozenset()
+
+
+def is_old_taste(e: dict, titles: frozenset = None) -> bool:
+    titles = old_taste_titles() if titles is None else titles
+    return bool(titles) and (e.get("title") or "").strip().lower() in titles
+
+
 # ── her verdicts ─────────────────────────────────────────────────────────────
-def _label(e: dict):
+def _label(e: dict, old_taste: frozenset = frozenset()):
     if e.get("stage") in NEGATIVE_STAGES:
         return "REJECTED"
     if e.get("stage") in POSITIVE_STAGES or e.get("applied"):
-        return "APPLIED"
+        return None if is_old_taste(e, old_taste) else "APPLIED"
     return None
 
 
@@ -172,11 +194,12 @@ def similar_decisions(title: str, company: str, location: str, desc: str, k: int
         finally:
             con.close()
         by_url = {e.get("url"): e for e in _ledger(ledger).values() if e.get("url")}
+        old = old_taste_titles()
         me = f"{_norm(title)} @ {_norm(company)}"
         scored = []
         for url, blob in rows:
             e = by_url.get(url)
-            if not e or url == exclude_url or _label(e) not in labels:
+            if not e or url == exclude_url or _label(e, old) not in labels:
                 continue
             t, _, c = (e.get("title") or "").rpartition(" @ ")
             if f"{_norm(t or e.get('title', ''))} @ {_norm(c or e.get('company', ''))}" == me:
@@ -185,7 +208,7 @@ def similar_decisions(title: str, company: str, location: str, desc: str, k: int
             if s >= min_sim:
                 scored.append((s, e))
         scored.sort(key=lambda x: -x[0])
-        return [{"similarity": round(s, 3), "label": _label(e), "title": e.get("title", ""),
+        return [{"similarity": round(s, 3), "label": _label(e, old), "title": e.get("title", ""),
                  "why": e.get("why", "")} for s, e in scored[:k]]
     except Exception:
         return []

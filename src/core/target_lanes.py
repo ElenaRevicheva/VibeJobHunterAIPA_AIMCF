@@ -51,8 +51,10 @@ OUTLOOK_NOT_MY_FIT = ("Roles whose core value is unaided coding, algorithm drill
 # 26-40% of the implementation, automation-specialist, operations and strategist seats kept here.
 # Letters g and h did not move: criterion 4 names "lane g" and old log lines cite "3h".
 # fit_gate.seat_out_of_lane() vetoes the Tier 3 and hands-on-specialist TITLES upstream, so no
-# title below may contain engineer, developer, architect-of-solutions, product manager, head of AI,
-# CTO or VP (evals/test_target_lanes.py pushes every title through that veto).
+# title below may be a stack-named engineer / developer, architect-of-solutions, product manager,
+# head of AI, CTO or VP (evals/test_target_lanes.py pushes every title through that veto).
+# corrects (same day): "no title may contain engineer" — "AI Automation Engineer" and "AI Process
+# Engineer" are lane c titles, because her only two interviews came from the first.
 LANES = (
     {
         "name": "AI IMPLEMENTATION, ADOPTION & ENABLEMENT",
@@ -70,7 +72,7 @@ LANES = (
             "AI Enablement Manager",
             "AI Enablement Specialist",
             "AI Deployment Lead",
-            "AI Deployment Specialist",           # she applied (Firstwork, EMEA & LATAM)
+            "AI Deployment Specialist",           # she applied (EMEA & LATAM posting)
             "AI Transformation Lead",
             "AI Transformation Manager",
             "AI Innovation Lead",
@@ -115,10 +117,14 @@ LANES = (
                  "workflow is the job; she directs AI agents to build it."),
         "not": ("hands-on specialist seats whose job IS one tool — an expert n8n / Make / Zapier "
                 "builder for hire, a HubSpot, Salesforce or GitHub specialist or admin — and any seat "
-                "titled engineer or developer. A role that uses such tools to deliver an outcome is "
-                "in this lane."),
+                "whose core requirement is hand-written code (years of software engineering, strong "
+                "Python or TypeScript). A role that uses such tools to deliver an outcome is in this "
+                "lane, whatever its title: an AI Automation Engineer building with AI tools and "
+                "no-code is in it."),
         "titles": (
-            "AI Automation Specialist",           # she applied 3 times (LanceMart and others)
+            "AI Automation Specialist",           # she applied 3 times
+            "AI Automation Engineer",             # her ONLY two interviews came from this title
+            "AI Process Engineer",                # she applied; judged on the posting, not the word
             "AI Automation Manager",
             "AI Automation Lead",
             "AI Automation Architect",
@@ -147,7 +153,7 @@ LANES = (
             "AI Agent Operations Manager",
             "AgentOps Lead",
             "AI Systems Operator",
-            "Business Operations Lead, AI",       # Business Ops & Growth Lead @ Niuro
+            "Business Operations Lead, AI",       # she applied to an AI operations & growth lead
             "Head of AI Operations",
             "Head of AI Automation",
         ),
@@ -300,12 +306,48 @@ def render_lane_names_for_prompt() -> str:
     return _no_braces(", ".join(f"{_letter(i)}) {lane['name']}" for i, lane in enumerate(LANES)))
 
 
+
+# 2026-12-15 — ONE text for "what is a hands-on coding seat", read by the judge (criterion 3 (iv)) and by the
+# LangGraph scorer's deep analysis (src/agents/job_matcher.py). Before this, the scorer had only a bare "-25 for
+# coding" and scored both of her interview postings 35/100 (discarded below the route line of 55) while the
+# judge approved them 3/3 — two parts of one pipeline disagreeing about the same posting. Elena: "all the
+# workflow of VJH should with all its tools should serve right lanes without contradiction to each other".
+_CODING_RULE_LINES = (
+    '"Python is a plus", "familiar with APIs" or "comfortable reading code" is NOT (iv).\n',
+    'Nor is versioning work in GitHub, writing lightweight scripts with AI coding tools\n',
+    '(Claude Code, Codex, Cursor), connecting APIs, webhooks and JSON, or using HubSpot or\n',
+    'GoHighLevel inside a workflow: she does all of that through her agents, and both of her\n',
+    'interviews asked for it. Her "no GitHub / HubSpot" rule means a seat whose job IS\n',
+    'that one tool (a GitHub or HubSpot specialist or admin), never a role that uses it.\n',
+    'WORKED EXAMPLES from her own record (15 Dec 2026):\n',
+    '- IN lane c, NOT (iv) — her interview: "AI Automation Engineer". Must-have: hands-on\n',
+    '  Make.com / Zapier / n8n workflows; Claude or ChatGPT API, prompt engineering,\n',
+    '  structured outputs; integrating GoHighLevel, ClickUp, HubSpot, Slack; APIs, webhooks,\n',
+    '  data mapping; read and write JSON. Nice-to-have: basic JavaScript or Python.\n',
+    '- IN lane c, NOT (iv) — her other interview: "AI Automation Engineer". Ships AI agents\n',
+    '  and automations; n8n / Make / Zapier; strong GitHub discipline and shareable GitHub\n',
+    '  work; comfort with Claude Code, Codex or Cursor; connect APIs, write lightweight\n',
+    '  scripts, debug broken workflows; business judgement about the outcome first.\n',
+    '- (iv), reject: "Applied AI Engineer — strong TypeScript and Python required";\n',
+    '  "AI Workflow Automation Manager — strong hands-on Python required for automation".',
+)
+
+
+def render_coding_rule_for_prompt(indent: str = "     ") -> str:
+    """What is NOT a coding seat, with her own interview postings as worked examples (no employer named)."""
+    return _no_braces("".join(indent + line if line.strip() else line for line in _CODING_RULE_LINES))
+
 def render_fit_for_prompt(indent: str = "  ") -> str:
     """2026-10-06: her Professional Outlook's GOOD FIT / NOT MY FIT lines, for the LLM prompts.
     "Unaided" is the word that matters, so the text says so: coding THROUGH her AI environment
-    is her work, and the line must never become a wider coding veto than the judge's own."""
+    is her work, and the line must never become a wider coding veto than the judge's own.
+    2026-12-15: corrects "coding THROUGH her AI environment is her work" — was read by the judge
+    as "a hands-on coding job is her work", now says her agents write the code and a job whose
+    core requirement is hand-written code is not her fit (Elena: "my agents implement the work")."""
     return _no_braces("\n".join((
         f"{indent}GOOD FIT — {OUTLOOK_LOOKING_FOR}: {OUTLOOK_GOOD_FIT}.",
         f"{indent}NOT MY FIT — {OUTLOOK_NOT_MY_FIT}",
-        f"{indent}\"Unaided\" is the word that matters: coding THROUGH her AI environment is her work.",
+        f"{indent}Her AI agents write the code; she directs, reviews and owns it. A job whose core "
+        f"requirement is hand-written code (years of software engineering, strong Python or "
+        f"TypeScript) is NOT her fit; building with AI tools, agents and no-code IS.",
     )))

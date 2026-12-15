@@ -53,7 +53,7 @@ def test_registry_is_rich_and_unique():
                  "AI Trainer, Legal Domain Expert"):
         assert must in TITLES
     for gone in ("Chief AI Officer", "AI Product Manager", "AI Solutions Architect", "Head of AI",
-                 "Forward Deployed Engineer", "AI Automation Engineer", "Fractional CTO, AI"):
+                 "Forward Deployed Engineer", "Fractional CTO, AI"):
         assert gone not in TITLES, gone
 
 
@@ -68,14 +68,14 @@ def test_no_lane_title_is_a_ruled_out_seat(title):
 
 
 @pytest.mark.parametrize("title", [
-    "Founding Engineer", "Senior AI Engineer", "AI Automation Engineer", "N8N Automation Engineer",
+    "Founding Engineer", "Senior Software Engineer, AI", "Python Developer", "Full-Stack Engineer",
     "Senior Forward Deployed Engineer", "AI Solutions Architect", "Solution Architect (AI/LLM Inference)",
     "Agentic AI Architect", "Senior Solutions Engineer", "Head of AI", "Chief AI Officer",
     "Fractional Chief AI Officer / AI Strategy Leader (Advisor Network)", "Fractional CTO_Travel Tech Start-Up",
     "Remote Fractional CTO AI SaaS & Cloud Scale", "Vice President of AI — Founding Leadership Role",
     "AI Product Manager", "Senior PM, AI Agents", "Product Owner, AI Agents and Platform",
     "GitHub Specialist", "HubSpot Specialist", "🚀 HighLevel (GHL) & AI Automation Specialist",
-    "Airtable/Zapier Automation Consultant (Contractor)", "Machine Learning Trainer",
+    "Machine Learning Trainer",
     "AI Software Engineering Domain Expert", "Python Coding Expert for AI Training",
     "Chief Development Officer", "Head of Development - AI Delivery", "AI Tech Lead - Founding Team"])
 def test_ruled_out_seats_are_parked_by_title(title):
@@ -91,6 +91,32 @@ def test_ruled_out_seats_are_parked_by_title(title):
 def test_her_shapes_are_not_mistaken_for_ruled_out_seats(title):
     from src.core.fit_gate import seat_out_of_lane
     assert seat_out_of_lane(title) == "", title
+
+
+# 2026-12-15 (corrected the same day): her ONLY two interviews came from "AI Automation Engineer"
+# postings and she applied to an "AI Process Engineer" posting.
+# The word "engineer" decides nothing: these titles reach the judge, which reads what the posting asks
+# (criterion 3 (iv)). source: review page note claude-best-job-board-20261214-1505.
+@pytest.mark.parametrize("title", [
+    "AI Automation Engineer", "AI Process Engineer", "N8N Automation Engineer", "Senior AI Engineer",
+    "Growth Automation Engineer", "GTM Engineer / AI Engineer", "Forward Deployed AI Engineer",
+    "Airtable/Zapier Automation Consultant (Contractor)"])
+def test_engineer_titles_she_applied_to_reach_the_judge(title):
+    from src.core.fit_gate import seat_out_of_lane
+    assert seat_out_of_lane(title) == "", title
+
+
+def test_her_applications_mostly_reach_her():
+    """Every title rule is checked against her real applications (ledger, 15 Dec 2026): 39 of 43
+    reach her; the 4 parked are seats on her own out-list (2 product manager, 1 software engineer,
+    1 forward deployed engineer). A wider veto that parks her interview title fails here."""
+    from src.core.fit_gate import seat_out_of_lane
+    applied = ["AI Automation Engineer", "AI Automation Engineer", "AI Process Engineer",
+               "Junior Applied AI Engineer (LLM Systems)", "Senior AI Engineer at GENTY recruitment",
+               "AI Engineer", "Forward Deployed AI Engineer", "Applied AI Engineer – Agentic Systems",
+               "GTM Engineer / AI Engineer", "Growth Automation Engineer",
+               "AI Agentic Engineer Focused on SDLC for AI-Driven Agent Systems"]
+    assert [t for t in applied if seat_out_of_lane(t)] == []
 
 
 @pytest.mark.parametrize("title", TITLES)

@@ -130,6 +130,11 @@ _MAX_TOKENS = int(os.environ.get("JUDGE_MAX_TOKENS", "300"))
 # AI Product Manager who owns an eval framework and an AI Automation Lead who sets up eval
 # checks stayed 3/3 approved, with and without the feedback block.
 #
+# 2026-12-15 (Elena, her yes to "judge hourly gigs by the hourly RATE"): criterion 6 now says the
+# rate is compared at full time, the same 160 hours salary_gate.py uses ($3,000 = $18.75/hour). Before,
+# the judge multiplied a rate by the gig's part-time hours, so a $40/hour, 10-hours-a-week trainer gig
+# read as $1,600 a month and was rejected for pay.
+#
 # 2026-12-15 (Elena's lane decision: "i approve tier 1 and tier 2. plus AI trainer or evaluator gigs
 # - for ex, like micro1 - but only when it does not require to be a manual coder or github or
 # hubspot or any other manual specialist because my agents implement the work"). Criterion 4:
@@ -141,7 +146,7 @@ _MAX_TOKENS = int(os.environ.get("JUDGE_MAX_TOKENS", "300"))
 # vetoes by title upstream. The 15 Dec wording rewrite of WHO SHE IS and criterion 3 ("fix A") was
 # NOT shipped: replayed on 77 of her decisions it scored 47/77, the same as the live prompt.
 from .target_lanes import (  # noqa: E402
-    render_fit_for_prompt, render_lane_names_for_prompt, render_lanes_for_prompt)
+    render_coding_rule_for_prompt, render_fit_for_prompt, render_lane_names_for_prompt, render_lanes_for_prompt)
 
 _PROMPT_TEMPLATE = """You are screening ONE job for Elena Revicheva. Decide whether it deserves HER time.
 
@@ -155,10 +160,15 @@ WHO SHE IS
   automated production pipeline (a bot that directs a dozen image and video models, edits,
   mixes and publishes), and 99 published poems in Russian and English. Creative AI roles that
   generate with models ARE her work.
-- She writes and ships production code — Python, TypeScript, APIs, integrations, automations —
-  THROUGH her AI environment (Claude Code, Cursor, specialised agents), and reviews and owns
-  what it produces. A role that asks for hands-on coding, building, Python, JavaScript or
-  TypeScript is HER work, not a mismatch. What she does not do is code with AI switched off:
+- She ships production systems THROUGH her AI environment (Claude Code, Cursor, specialised
+  agents): her agents write the code; she designs, directs, reviews and owns what it produces.
+  She is NOT a hands-on coder for hire (Elena, 15 Dec 2026: "my agents implement the work").
+  A role that builds automations, agents and workflows with AI tools, no-code or low-code
+  platforms is HER work, whatever its title says. Her systems' code is in PUBLIC GitHub
+  repositories with commits, READMEs and setup notes, so "public or shareable GitHub work
+  required" or "strong GitHub discipline" is MET — never a reason to reject. A role whose core requirement is hand-written
+  code — years of professional software engineering, or strong / expert Python, TypeScript or
+  JavaScript stated as a must — is NOT (disqualifier iv). Nor is code with AI switched off:
   leetcode or live-coding screens (disqualifier ii) or jobs that ban AI tools (disqualifier v).
 - Automation platforms she runs in production: Make.com and n8n.
 - She and her AI environment are ONE operating unit: specialized agents handle much of the
@@ -208,10 +218,16 @@ __LANES__
      (i)   a computer-science or engineering degree is REQUIRED (not "or equivalent experience");
      (ii)  a leetcode / HackerRank / live-coding / algorithmic coding test;
      (iii) deep low-level systems work (kernels, compilers, embedded, distributed-systems internals);
-     (iv)  a pure software-engineering seat with NO AI, agent, LLM, automation, product,
-           solution-design or leadership work in it ("Senior Backend Engineer — 7+ years of
-           Java"). A role whose title or listing names AI, agents, LLMs or automation is NEVER
-           (iv), however much hands-on coding it asks for;
+     (iv)  a hands-on CODING seat: the listing REQUIRES years of professional software
+           engineering, or strong / expert / production Python, TypeScript or JavaScript as a
+           must-have, or the work is mainly hand-writing code ("Senior Backend Engineer — 7+
+           years of Java"). This holds even when the title names AI. The word "engineer" in the
+           title decides NOTHING: an "AI Automation Engineer" or "AI Process Engineer" whose work
+           is building automations, agents and workflows with AI tools, no-code or low-code
+           platforms is IN lane c — her only two interviews came from exactly that title.
+__CODING__
+           (Elena, 15 Dec 2026; corrects the 6 Oct line "a role whose title names AI is NEVER
+           (iv), however much hands-on coding it asks for".);
      (v)   AI tools may NOT be used in the work or in the hiring test ("without the use of AI",
            "AI tools are not permitted during the assessment"). A request that the APPLICATION
            answers be written without AI is NOT this disqualifier.
@@ -220,8 +236,8 @@ __LANES__
    N+ years of experience, of professional experience, or of product, management, leadership,
    consulting, transformation, automation or AI work is MET — never reject for it, whatever N is.
    Reject for years ONLY when the listing demands years of hand-writing code as a software
-   engineer ("7+ years of professional Java development") AND the job is mainly coding —
-   that is disqualifier (iv), not a seniority bar.
+   engineer ("5+ years of professional Python development") — that is disqualifier (iv), not
+   a seniority bar.
 
 4. NOT one of these (NON-AI roles, unless stated otherwise):
    pure ML/AI RESEARCH (research scientist or research engineer, model-training research, PhD
@@ -233,9 +249,13 @@ __LANES__
    coder, a software engineer, a GitHub / HubSpot / CRM admin or any other hands-on tool
    specialist, or a domain that is not hers. A DOMAIN-EXPERT gig in one of HER domains (law and
    legal reasoning, executive and business judgement, Russian-English language) IS lane f: never
-   reject it as "non-AI", "legal", "evaluation" or "no implementation" — expert judgement is the
+   reject it as "non-AI", "legal", "evaluation", "language work" or "no implementation". A
+   Russian-English bilingual expert who evaluates, rates or improves an AI model's answers IS
+   lane f — expert judgement is the
    work, and a gig that says "no coding" fits her exactly; NON-AI executive leadership (VP Sales, CFO, COO, a "Head of" anything with no AI mandate).
-   SEATS SHE RULED OUT (Elena, 15 Dec 2026): software / AI / ML engineer and developer seats;
+   SEATS SHE RULED OUT (Elena, 15 Dec 2026): engineer and developer seats whose work is writing
+   code (disqualifier iv; an AI automation, AI process or AI engineer title is judged by what the
+   posting asks, never by the word "engineer");
    solutions architect, solutions engineer and forward deployed engineer; Chief AI Officer, CTO,
    Head / VP / Director of AI; product manager and product owner seats; and hands-on specialist
    seats whose job IS one tool (an expert n8n / Make / Zapier builder for hire, a HubSpot,
@@ -267,6 +287,9 @@ __LANES__
 
 6. PAY — reject only if the listing STATES pay whose maximum is below $3,000 USD per month (or
    the hourly or annual equivalent). Pay that is not stated is NOT a reason to reject.
+   HOURLY pay is judged by the RATE, never by hours per week: $3,000 a month full time is $18.75
+   an hour (160 hours), so any stated rate of $18.75/hour or more clears it — a $40/hour gig for
+   10 or 20 hours a week PASSES. Never multiply a rate by part-time hours (Elena, 15 Dec 2026).
 
 7. NO GUESSES. Reject only for a disqualifier the listing EXPLICITLY states, or a known employee
    count over the threshold in criterion 5. "May", "might", "likely", "suggests" and "could
@@ -285,7 +308,8 @@ Respond with ONLY JSON, nothing else: {{"fit": true or false, "reason": "<criter
 _PROMPT = (_PROMPT_TEMPLATE
            .replace("__LANES__", render_lanes_for_prompt(indent="   "))
            .replace("__LANE_NAMES__", render_lane_names_for_prompt())
-           .replace("__FIT__", render_fit_for_prompt(indent="  ")))
+           .replace("__FIT__", render_fit_for_prompt(indent="  "))
+           .replace("__CODING__", render_coding_rule_for_prompt(indent="           ")))
 
 
 def _feedback_block() -> str:
