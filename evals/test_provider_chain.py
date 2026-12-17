@@ -139,7 +139,9 @@ def _call(provider: str) -> str:
             _key("OPENAI_API_KEY"),
             os.environ.get("OPENAI_JUDGE_MODEL", "gpt-4o-mini"),
         )
-    if provider == "gemini":
+    if provider == "gemini-free":   # 17 Dec 2026: the judge's first Gemini key (free tier)
+        return _gemini(_key("GEMINI_FREE_API_KEY"), os.environ.get("GEMINI_JUDGE_MODEL", "gemini-3.5-flash-lite"))
+    if provider == "gemini":        # the prepaid key, kept connected behind the free one
         return _gemini(_key("GEMINI_API_KEY"), os.environ.get("GEMINI_JUDGE_MODEL", "gemini-3.5-flash-lite"))
     if provider == "groq":
         return _openai_style(
@@ -161,6 +163,7 @@ def _call(provider: str) -> str:
 
 KEY_FOR = {
     "openai": "OPENAI_API_KEY",
+    "gemini-free": "GEMINI_FREE_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "groq": "GROQ_API_KEY",
     "grok": "XAI_API_KEY",
@@ -175,7 +178,7 @@ def _extract_verdict(text: str) -> dict:
     return json.loads(m.group(0))
 
 
-@pytest.mark.parametrize("provider", ["openai", "gemini", "groq", "grok", "claude"])
+@pytest.mark.parametrize("provider", ["openai", "gemini-free", "gemini", "groq", "grok", "claude"])
 def test_provider_returns_usable_verdict(provider: str):
     """Every configured provider must return parseable JSON with a boolean 'fit'.
 

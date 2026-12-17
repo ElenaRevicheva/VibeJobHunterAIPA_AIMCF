@@ -444,17 +444,25 @@ def _call_llm(prompt: str, max_tokens: int = None):
     """
     errors = []
 
-    gem = _key("GEMINI_API_KEY")
-    if not gem:
+    # 17 Dec 2026 (Elena: "the judge should not silently die — use my free layers"): the FREE Gemini
+    # key first. It has sat in this repo's .env since 1 Nov (GEMINI_FREE_API_KEY, used only by the
+    # screenshot reader in judge_feedback_sync.py) while this tier read only GEMINI_API_KEY, a
+    # prepaid key that answers 402 "prepayment credits are depleted". The prepaid key stays
+    # connected behind it (golden rule 6): it serves again the day credit returns.
+    gem_keys = [(n, k) for n, k in (("gemini-free", _key("GEMINI_FREE_API_KEY")),
+                                    ("gemini", _key("GEMINI_API_KEY"))) if k]
+    if not gem_keys:
         errors.append("gemini: no API key configured")
-    else:
+    for _seen, (label, gem) in enumerate(gem_keys):
+        if any(gem == k for _, k in gem_keys[:_seen]):
+            continue
         try:
             text = _post_gemini(gem, _GEMINI_MODEL, prompt, max_tokens=max_tokens)
             if text:
                 return text, errors
-            errors.append("gemini: empty response")
+            errors.append(f"{label}: empty response")
         except Exception as e:
-            errors.append(f"gemini: {str(e)[:140]}")
+            errors.append(f"{label}: {str(e)[:140]}")
 
     gk = _key("GROQ_API_KEY")
     if not gk:
