@@ -155,7 +155,7 @@ _KEY_FOR = {
 
 
 _EXTRA_KEYS_BEFORE = {"gemini": ("GEMINI_FREE_API_KEY",)}     # free tier first (18 Dec 2026)
-_EXTRA_KEYS_AFTER = {"groq": ("GROQ_BACKUP_API_KEY",)}       # a second free Groq organization
+_EXTRA_KEYS_AFTER = {"groq": ("GROQ_BACKUP_API_KEY",)}       # 2nd key, SAME Groq org (measured 18 Dec): survives a revoked key, adds no quota
 
 
 def _call(provider: str, key: str, messages: list, max_tokens: int) -> str:
@@ -186,8 +186,8 @@ def complete(messages: list, max_tokens: int = 1000,
     errors: List[str] = []
     for provider in order:
         # 18 Dec 2026 (Elena: "use my free layers"): a provider may hold more than one key — the FREE Gemini
-        # key before the prepaid one (402 depleted), and a second free Groq account (OpenClaw's) behind the
-        # first. Still ONE entry in `errors` per provider: callers name the winner by that count.
+        # key before the prepaid one (402 depleted), and OpenClaw's Groq key behind the first (same Groq org,
+        # so no extra quota). Still ONE entry in `errors` per provider: callers name the winner by that count.
         keys = []
         for name in _EXTRA_KEYS_BEFORE.get(provider, ()) + (_KEY_FOR[provider],) + _EXTRA_KEYS_AFTER.get(provider, ()):
             k = _key(name)

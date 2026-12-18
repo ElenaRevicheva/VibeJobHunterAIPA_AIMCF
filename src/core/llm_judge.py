@@ -464,9 +464,10 @@ def _call_llm(prompt: str, max_tokens: int = None):
         except Exception as e:
             errors.append(f"{label}: {str(e)[:140]}")
 
-    # 18 Dec 2026 (Elena: "do it"): a SECOND free Groq account behind the first. GROQ_BACKUP_API_KEY is
-    # the free key OpenClaw and dragontrade use (a separate Groq organization, so its own rate limit):
-    # when the first answers 429, the judge asks the second instead of falling through to paid tiers.
+    # 18 Dec 2026: GROQ_BACKUP_API_KEY = the key OpenClaw and dragontrade use. MEASURED the same day: it is
+    # the SAME Groq organization as GROQ_API_KEY (both 429 "requests per day: Limit 100, Used 100" with one
+    # org id), so it adds NO capacity — it only keeps Groq alive if one of the two keys is revoked. Real extra
+    # free capacity needs a different account (another provider), not another key.
     groq_keys = [(n, k) for n, k in (("groq", _key("GROQ_API_KEY")),
                                      ("groq-backup", _key("GROQ_BACKUP_API_KEY"))) if k]
     if not groq_keys:
