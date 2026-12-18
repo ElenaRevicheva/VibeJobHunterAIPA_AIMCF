@@ -224,6 +224,21 @@ def test_pay_veto_without_stated_pay_is_overruled():
     assert not pay_veto_is_wrong("Remote, LATAM. The take-home must be completed without the use of AI tools.")
 
 
+def test_free_gemini_reason_shapes_reach_the_overrules():
+    """18 Dec 2026: free Gemini writes "Criterion 2: …" and files LATAM under criterion 1; both must reach the
+    LATAM overrule. Stated MONTHLY pay that clears the floor overrules a pay veto; an hourly rate never does."""
+    from src.core.llm_judge import _CRIT2_REASON, _CRIT1_LOCATION_REASON, pay_veto_is_wrong
+    assert _CRIT2_REASON.match("Criterion 2: The location restriction to LATAM, Africa…")
+    assert _CRIT2_REASON.match("2 The location is restricted to Brazil")
+    assert not _CRIT2_REASON.match("20 years of Java required")
+    assert _CRIT1_LOCATION_REASON.match("Criterion 1: The job location is listed as Egypt and restricted to LATAM")
+    assert not _CRIT1_LOCATION_REASON.match("1. Hybrid: three office days a week in Austin")
+    assert not _CRIT1_LOCATION_REASON.match("3. Not in her lanes")
+    assert pay_veto_is_wrong("Remote LATAM. Pay: $2.9K – $3.7K per month.")
+    assert not pay_veto_is_wrong("Remote LATAM. Pay: $1.7K – $2.4K per month.")
+    assert not pay_veto_is_wrong("Remote LATAM. $20/hr, 20 hours a week.")
+
+
 def test_apply_kit_notes_are_never_her_reason():
     s = _load_sync()
     defense = ('<strong>🛡️ TECHNICAL DEFENSE — AI Engineer @ Acme</strong><p>📎 <strong>Tailored CV attached to this '

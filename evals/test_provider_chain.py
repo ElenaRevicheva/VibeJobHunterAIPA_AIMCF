@@ -76,19 +76,20 @@ def _key(name: str) -> str:
         return ""
 
 
-def _openai_style(url: str, key: str, model: str, headers: dict | None = None) -> str:
+def _openai_style(url: str, key: str, model: str, headers: dict | None = None,
+                  max_tokens: int = 0, timeout: int = 30) -> str:
     payload = json.dumps(
         {
             "model": model,
             "messages": [{"role": "user", "content": JUDGE_PROMPT}],
-            "max_tokens": JUDGE_MAX_TOKENS,
+            "max_tokens": max_tokens or JUDGE_MAX_TOKENS,
             "temperature": 0,
         }
     ).encode()
     h = {"Content-Type": "application/json", "Authorization": "Bearer " + key}
     h.update(headers or {})
     req = urllib.request.Request(url, data=payload, method="POST", headers=h)
-    raw = urllib.request.urlopen(req, timeout=30).read().decode()
+    raw = urllib.request.urlopen(req, timeout=timeout).read().decode()
     return json.loads(raw)["choices"][0]["message"]["content"] or ""
 
 
@@ -157,6 +158,14 @@ def _call(provider: str) -> str:
             os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
             {"User-Agent": "Mozilla/5.0 (VJH eval)"},
         )
+    if provider == "openrouter":    # 18 Dec 2026: OpenRouter free model (a thinking model: big budget)
+        return _openai_style(
+            "https://openrouter.ai/api/v1/chat/completions",
+            _key("OPENROUTER_API_KEY"),
+            os.environ.get("OPENROUTER_JUDGE_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+            {"X-Title": "VJH eval"},
+            max_tokens=int(os.environ.get("OPENROUTER_JUDGE_MAX_TOKENS", "3000")), timeout=120,
+        )
     if provider == "grok":
         return _openai_style(
             "https://api.x.ai/v1/chat/completions",
@@ -174,6 +183,7 @@ KEY_FOR = {
     "gemini": "GEMINI_API_KEY",
     "groq": "GROQ_API_KEY",
     "groq-backup": "GROQ_BACKUP_API_KEY",
+    "openrouter": "OPENROUTER_API_KEY",
     "grok": "XAI_API_KEY",
     "claude": "ANTHROPIC_API_KEY",
 }
@@ -186,7 +196,7 @@ def _extract_verdict(text: str) -> dict:
     return json.loads(m.group(0))
 
 
-@pytest.mark.parametrize("provider", ["openai", "gemini-free", "gemini", "groq", "groq-backup", "grok", "claude"])
+@pytest.mark.parametrize("provider", ["openai", "gemini-free", "gemini", "groq", "groq-backup", "openrouter", "grok", "claude"])
 def test_provider_returns_usable_verdict(provider: str):
     """Every configured provider must return parseable JSON with a boolean 'fit'.
 

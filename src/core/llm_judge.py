@@ -50,6 +50,13 @@ JUDGE_UNAVAILABLE = "JUDGE UNAVAILABLE"
 _GROQ_URL = "https://api.groq.com/openai/v1/chat/completions"
 from ..utils.model_config import groq_model  # THE one Groq model switch (GROQ_MODEL env)
 _OPENAI_URL = "https://api.openai.com/v1/chat/completions"
+# 18 Dec 2026 (Elena: "the judge should not silently die"): OpenRouter free models, a free tier from a DIFFERENT
+# company than Google and Groq. Free = 50 requests/day on the account, no card, no credit. Model picked on six real
+# postings with known answers (18 Dec): nemotron-3-ultra 5/6, free Gemini 4/6 before the overrule fixes, gpt-4o-mini
+# 5/6, glm-5.3 returned empty. It THINKS before it writes, so it gets its own budget and a longer wait.
+_OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
+_OPENROUTER_MODEL = os.environ.get("OPENROUTER_JUDGE_MODEL", "").strip() or "nvidia/nemotron-3-ultra-550b-a55b:free"
+_OPENROUTER_MAX_TOKENS = int(os.environ.get("OPENROUTER_JUDGE_MAX_TOKENS", "3000"))
 _OPENAI_MODEL = os.environ.get("OPENAI_JUDGE_MODEL", "").strip() or "gpt-4o-mini"
 
 # ── The rest of the chain (added 2026-08-16) ────────────────────────────────
@@ -365,7 +372,8 @@ def _feedback_block() -> str:
         return ""
 
 
-def _post(url: str, key: str, model: str, prompt: str, extra_headers: dict, max_tokens: int = None) -> str:
+def _post(url: str, key: str, model: str, prompt: str, extra_headers: dict, max_tokens: int = None,
+          timeout: int = 25) -> str:
     # max_tokens: optional, for the Telegram Q&A (16 Oct 2026). None = _MAX_TOKENS, so the judge is unchanged.
     payload = json.dumps({
         "model": model,
@@ -375,7 +383,7 @@ def _post(url: str, key: str, model: str, prompt: str, extra_headers: dict, max_
     headers = {"Content-Type": "application/json", "Authorization": "Bearer " + key}
     headers.update(extra_headers or {})
     req = urllib.request.Request(url, data=payload, method="POST", headers=headers)
-    raw = urllib.request.urlopen(req, timeout=25).read().decode()
+    raw = urllib.request.urlopen(req, timeout=timeout).read().decode()
     return json.loads(raw)["choices"][0]["message"]["content"]
 
 
@@ -484,6 +492,19 @@ def _call_llm(prompt: str, max_tokens: int = None):
         except Exception as e:
             errors.append(f"{label}: {str(e)[:140]}")
 
+    ork = _key("OPENROUTER_API_KEY")
+    if not ork:
+        errors.append("openrouter: no API key configured")
+    else:
+        try:
+            text = _post(_OPENROUTER_URL, ork, _OPENROUTER_MODEL, prompt, {"X-Title": "VJH judge"},
+                         max_tokens=max(max_tokens or 0, _OPENROUTER_MAX_TOKENS), timeout=120)
+            if text:
+                return text, errors
+            errors.append("openrouter: empty response")
+        except Exception as e:
+            errors.append(f"openrouter: {str(e)[:140]}")
+
     xk = _key("XAI_API_KEY")
     if not xk:
         errors.append("grok: no API key configured")
@@ -528,7 +549,14 @@ def _call_llm(prompt: str, max_tokens: int = None):
     return "", errors
 
 
-_CRIT2_REASON = re.compile(r"^\s*2\b")
+# 18 Dec 2026: "Criterion 2: ..." too (free Gemini writes it that way), as _CRIT6_REASON already allows. Measured on
+# a live LATAM-open Scale Army lead the free judge vetoed with "Criterion 2: The location restriction to LATAM…".
+_CRIT2_REASON = re.compile(r"^\s*(?:criterion\s*)?2\b", re.IGNORECASE)
+# 18 Dec 2026: free Gemini also files the LATAM question under criterion 1 ("Criterion 1: The job location is …
+# restricted to LATAM, Africa, and Eastern Europe" — a live Scale Army lead, vetoed). Only a criterion-1 reason
+# that talks about REGION reaches the LATAM overrule, whose own posting checks still decide.
+_CRIT1_LOCATION_REASON = re.compile(r"^\s*(?:criterion\s*)?1\b(?=.*\b(?:latam|latin|americas|region|countr|"
+                                    r"location|restrict|eligib))", re.IGNORECASE | re.DOTALL)
 _OPEN_TO_HER = re.compile(r"\b(latam|latin america|central america|the americas|americas|worldwide|"
                           r"anywhere in the world|work from anywhere)\b", re.IGNORECASE)
 _COUNTRY_ONLY = re.compile(
@@ -639,8 +667,20 @@ def pay_veto_is_wrong(desc: str) -> bool:
     a listing that bans AI in the hiring test — right verdict, wrong label (disqualifier (v)). So a
     listing with a STATED AI ban is never overruled here, whatever number the reason carries.
     """
-    if _STATED_PAY.search(desc or ""):
-        return False
+    stated = bool(_STATED_PAY.search(desc or ""))
+    if stated:
+        # 18 Dec 2026: pay IS stated, and the veto may still be wrong — free Gemini rejected "$2.9K – $3.7K" as
+        # "maximum below $3,000". The ingest's own pay floor (salary_gate: the TOP of the range decides) is the
+        # one source for this question; when it says the stated pay clears the floor, the veto is wrong.
+        # Monthly or yearly figures only: an hourly, daily or weekly rate may be part-time, so there the
+        # judge may be right and the veto stands (evals/test_learned_rules: "$20/hr" keeps it).
+        try:
+            from .salary_gate import salary_verdict
+            verdict, _best, evidence = salary_verdict(description=desc or "")
+            if verdict != "ok" or re.search(r"hour|\bhr\b|/\s*h\b|week|\bwk\b|\bday\b|daily", evidence or "", re.I):
+                return False
+        except Exception:
+            return False                  # cannot read the pay → keep the veto
     try:
         from .fit_gate import no_ai_allowed
         return not no_ai_allowed(desc or "")
@@ -758,6 +798,15 @@ def judge_fit(title: str, company: str, location: str, desc: str, url: str = Non
 
     m = re.search(r'\{[^{}]*\}', text, re.DOTALL)
     if not m:
+        # 18 Dec 2026: free Gemini sometimes stops mid-answer AFTER writing the verdict ('{"fit": false, "reason":
+        # "4. Seats…' with no closing brace). The verdict is the first field: keep it instead of failing open.
+        cut = re.search(r'"fit"\s*:\s*(true|false)', text, re.IGNORECASE)
+        if cut:
+            why_cut = re.search(r'"reason"\s*:\s*"([^"]*)', text)
+            text = json.dumps({"fit": cut.group(1).lower() == "true",
+                               "reason": ((why_cut.group(1) if why_cut else "") + " [answer cut off; verdict kept]")})
+            m = re.search(r'\{[^{}]*\}', text, re.DOTALL)
+    if not m:
         logger.warning(f"⚖️ {JUDGE_UNAVAILABLE} — model replied but no JSON found "
                        f"for '{(title or '')[:60]}': {text[:120]}")
         return True, f"{JUDGE_UNAVAILABLE}: model returned no JSON"
@@ -768,7 +817,8 @@ def judge_fit(title: str, company: str, location: str, desc: str, url: str = Non
                        f"for '{(title or '')[:60]}': {str(e)[:100]}")
         return True, f"{JUDGE_UNAVAILABLE}: JSON parse failed"
     fit, reason = bool(result.get("fit", True)), str(result.get("reason", ""))[:120]
-    if not fit and _CRIT2_REASON.match(reason) and latam_veto_is_wrong(title, location, desc, reason):
+    if not fit and (_CRIT2_REASON.match(reason) or _CRIT1_LOCATION_REASON.match(reason)) \
+            and latam_veto_is_wrong(title, location, desc, reason):
         logger.info(f"⚖️ location veto OVERRULED (listing is open to LATAM/Americas, no roster excludes "
                     f"Panama): '{(title or '')[:60]}' @ {(company or '')[:40]} — judge said: {reason[:80]}")
         ok, other = _rejudge(prompt, 2, "the listing is open to Panama")
@@ -785,13 +835,18 @@ def judge_fit(title: str, company: str, location: str, desc: str, url: str = Non
             return False, other
         return True, f"criterion-2 veto overruled — US time-zone overlap fits UTC-5 ({reason[:60]})"
     if not fit and _CRIT6_REASON.search(reason) and pay_veto_is_wrong(desc):
-        logger.info(f"⚖️ pay veto OVERRULED (the listing states no pay): '{(title or '')[:60]}' @ "
+        # 18 Dec 2026: two different truths now reach this line — no pay stated, or stated pay that clears the
+        # floor. The second question and the note must say the TRUE one.
+        settled = ("the stated pay clears her $3,000 monthly floor (the top of the range decides)"
+                   if _STATED_PAY.search(desc or "") else "the listing states no pay")
+        logger.info(f"⚖️ pay veto OVERRULED ({settled}): '{(title or '')[:60]}' @ "
                     f"{(company or '')[:40]} — judge said: {reason[:80]}")
-        ok, other = _rejudge(prompt, 6, "the listing states no pay")
+        ok, other = _rejudge(prompt, 6, settled)
         if not ok:
             logger.info(f"⚖️ second question: another reason to reject '{(title or '')[:60]}' — {other[:100]}")
             return False, other
-        return True, f"criterion-6 veto overruled — listing states no pay ({reason[:70]})"
+        short = "listing states no pay" if settled.startswith("the listing") else "stated pay clears the floor"
+        return True, f"criterion-6 veto overruled — {short} ({reason[:70]})"
     return fit, reason
 
 
