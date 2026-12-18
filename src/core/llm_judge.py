@@ -464,18 +464,24 @@ def _call_llm(prompt: str, max_tokens: int = None):
         except Exception as e:
             errors.append(f"{label}: {str(e)[:140]}")
 
-    gk = _key("GROQ_API_KEY")
-    if not gk:
+    # 18 Dec 2026 (Elena: "do it"): a SECOND free Groq account behind the first. GROQ_BACKUP_API_KEY is
+    # the free key OpenClaw and dragontrade use (a separate Groq organization, so its own rate limit):
+    # when the first answers 429, the judge asks the second instead of falling through to paid tiers.
+    groq_keys = [(n, k) for n, k in (("groq", _key("GROQ_API_KEY")),
+                                     ("groq-backup", _key("GROQ_BACKUP_API_KEY"))) if k]
+    if not groq_keys:
         errors.append("groq: no API key configured")
-    else:
+    for _seen, (label, gk) in enumerate(groq_keys):
+        if any(gk == k for _, k in groq_keys[:_seen]):
+            continue
         try:
             text = _post(_GROQ_URL, gk, groq_model(), prompt, {"User-Agent": "Mozilla/5.0 (VJH judge)"},
                          max_tokens=max_tokens)
             if text:
                 return text, errors
-            errors.append("groq: empty response")
+            errors.append(f"{label}: empty response")
         except Exception as e:
-            errors.append(f"groq: {str(e)[:140]}")
+            errors.append(f"{label}: {str(e)[:140]}")
 
     xk = _key("XAI_API_KEY")
     if not xk:

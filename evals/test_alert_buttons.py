@@ -104,6 +104,10 @@ def _crm(monkeypatch, body: bytes, status: int = 200):
                      "timeout": timeout, "resp": r})
         return r
     monkeypatch.setattr(crm_hub, "urlopen", fake_urlopen)
+    # 18 Dec 2026: the origin-link lookup is not what this test pins, and left real it went to the network
+    # (Upgrade's public job board, then possibly one PAID Bright Data search) on every daily run. Two calls
+    # could get two different answers, so the "same request" check failed at random (daily run 18 Dec 11:30).
+    monkeypatch.setattr(crm_hub, "_resolve_origin_url", lambda title, company, url: (url, ""))
     return crm_hub, sent
 
 

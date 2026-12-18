@@ -95,6 +95,14 @@ def _parse_classification(text: str) -> Optional[dict]:
             continue
         if isinstance(obj, dict) and "classification" in obj:
             return obj
+    # 18 Dec 2026: free Gemini sometimes stops mid-answer ('…"analysis": "…This is a partnership/' — 311 chars, no
+    # closing brace), AFTER it wrote the verdict. The verdict is the first field: keep it rather than drop to keywords.
+    m = re.search(r'"classification"\s*:\s*"([A-Za-z]+)"', t)
+    if m:
+        c = re.search(r'"confidence"\s*:\s*([0-9]+(?:\.[0-9]+)?)', t)
+        a = re.search(r'"analysis"\s*:\s*"([^"]*)', t)
+        return {"classification": m.group(1), "confidence": min(1.0, float(c.group(1))) if c else 0.5,
+                "analysis": (a.group(1) if a else "") + " [answer was cut off; verdict kept]"}
     return None
 
 # ═══════════════════════════════════════════════════════════════════════════════
@@ -746,6 +754,11 @@ Classify this email into ONE of these categories:
 4. ACKNOWLEDGMENT - Just confirming receipt, application under review
 5. SPAM - Unrelated, marketing, newsletters, verification codes
 6. UNKNOWN - Can't determine
+
+First ask: is this from an employer, a recruiter or a client about PAID WORK for the applicant (a job, a
+paid contract, a paid gig)? If not, it is SPAM however warm it sounds: accelerator or program info sessions
+and reminders, investor / lender / "capital for your project" offers, partnership or profit-share pitches,
+event invitations, sales pitches.
 
 Respond in this exact JSON format:
 {{

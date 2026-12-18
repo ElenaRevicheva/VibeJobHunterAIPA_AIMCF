@@ -150,6 +150,13 @@ def _call(provider: str) -> str:
             os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
             {"User-Agent": "Mozilla/5.0 (VJH eval)"},
         )
+    if provider == "groq-backup":   # 18 Dec 2026: OpenClaw's free Groq account, behind the first
+        return _openai_style(
+            "https://api.groq.com/openai/v1/chat/completions",
+            _key("GROQ_BACKUP_API_KEY"),
+            os.environ.get("GROQ_MODEL", "openai/gpt-oss-120b"),
+            {"User-Agent": "Mozilla/5.0 (VJH eval)"},
+        )
     if provider == "grok":
         return _openai_style(
             "https://api.x.ai/v1/chat/completions",
@@ -166,6 +173,7 @@ KEY_FOR = {
     "gemini-free": "GEMINI_FREE_API_KEY",
     "gemini": "GEMINI_API_KEY",
     "groq": "GROQ_API_KEY",
+    "groq-backup": "GROQ_BACKUP_API_KEY",
     "grok": "XAI_API_KEY",
     "claude": "ANTHROPIC_API_KEY",
 }
@@ -178,7 +186,7 @@ def _extract_verdict(text: str) -> dict:
     return json.loads(m.group(0))
 
 
-@pytest.mark.parametrize("provider", ["openai", "gemini-free", "gemini", "groq", "grok", "claude"])
+@pytest.mark.parametrize("provider", ["openai", "gemini-free", "gemini", "groq", "groq-backup", "grok", "claude"])
 def test_provider_returns_usable_verdict(provider: str):
     """Every configured provider must return parseable JSON with a boolean 'fit'.
 
