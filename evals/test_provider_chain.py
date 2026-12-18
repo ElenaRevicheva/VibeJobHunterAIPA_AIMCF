@@ -192,7 +192,13 @@ KEY_FOR = {
 def _extract_verdict(text: str) -> dict:
     """The judge accepts JSON anywhere in the reply — mirror that leniency here."""
     m = re.search(r"\{.*\}", text, re.S)
-    assert m, f"no JSON object found in reply: {text[:200]!r}"
+    if not m:
+        # 18 Dec 2026: the judge keeps a verdict cut off mid-answer (free Gemini stops after '"fit": false,
+        # "reason": "1. …'); mirror that too, or the Monday check alarms on an answer production uses.
+        cut = re.search(r'"fit"\s*:\s*(true|false)', text, re.I)
+        why = re.search(r'"reason"\s*:\s*"([^"]*)', text)
+        assert cut, f"no JSON object found in reply: {text[:200]!r}"
+        return {"fit": cut.group(1).lower() == "true", "reason": why.group(1) if why else ""}
     return json.loads(m.group(0))
 
 
