@@ -52,10 +52,10 @@ from ..utils.model_config import groq_model  # THE one Groq model switch (GROQ_M
 _OPENAI_URL = "https://api.openai.com/v1/chat/completions"
 # 18 Dec 2026 (Elena: "the judge should not silently die"): OpenRouter free models, a free tier from a DIFFERENT
 # company than Google and Groq. Free = 50 requests/day on the account, no card, no credit. Model picked on six real
-# postings with known answers (18 Dec): nemotron-3-ultra 5/6, free Gemini 4/6 before the overrule fixes, gpt-4o-mini
-# 5/6, glm-5.3 returned empty. It THINKS before it writes, so it gets its own budget and a longer wait.
+# postings with known answers (18 Dec): nemotron-3.5-super-vl 5/5 answered right (1 timeout = labelled unverified),
+# nemotron-3-ultra 5/6 (rejected a real fit as "staffing firm" + timed out the weekly check), gpt-4o-mini 5/6, glm-5.3 empty. It THINKS before it writes, so it gets its own budget and a longer wait.
 _OPENROUTER_URL = "https://openrouter.ai/api/v1/chat/completions"
-_OPENROUTER_MODEL = os.environ.get("OPENROUTER_JUDGE_MODEL", "").strip() or "nvidia/nemotron-3-ultra-550b-a55b:free"
+_OPENROUTER_MODEL = os.environ.get("OPENROUTER_JUDGE_MODEL", "").strip() or "nvidia/nemotron-3.5-super-vl:free"
 _OPENROUTER_MAX_TOKENS = int(os.environ.get("OPENROUTER_JUDGE_MAX_TOKENS", "3000"))
 _OPENAI_MODEL = os.environ.get("OPENAI_JUDGE_MODEL", "").strip() or "gpt-4o-mini"
 

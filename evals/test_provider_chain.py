@@ -162,7 +162,7 @@ def _call(provider: str) -> str:
         return _openai_style(
             "https://openrouter.ai/api/v1/chat/completions",
             _key("OPENROUTER_API_KEY"),
-            os.environ.get("OPENROUTER_JUDGE_MODEL", "nvidia/nemotron-3-ultra-550b-a55b:free"),
+            os.environ.get("OPENROUTER_JUDGE_MODEL", "nvidia/nemotron-3.5-super-vl:free"),
             {"X-Title": "VJH eval"},
             max_tokens=int(os.environ.get("OPENROUTER_JUDGE_MAX_TOKENS", "3000")), timeout=120,
         )
